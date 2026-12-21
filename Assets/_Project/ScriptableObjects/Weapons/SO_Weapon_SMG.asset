@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 295adbd7a70ff4947b083934dd97913b, type: 3}
+  m_Name: SO_Weapon_SMG
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Combat.Weapons.WeaponDataSO
+  _weaponName: Tactical SMG
+  _fireMode: 1
+  _firePattern: {fileID: 11400000, guid: 85bd19b0b5216474c8c22585554df84d, type: 2}
+  _projectileData: {fileID: 11400000, guid: 758f31bfaa8129549b35c582dadf002c, type: 2}
+  _damage: 11
+  _fireRate: 12
+  _spreadAngle: 6
+  _magazineSize: 30
+  _reloadTime: 1.4
+  _autoReloadWhenEmpty: 1
+  _cameraShakeIntensity: 0

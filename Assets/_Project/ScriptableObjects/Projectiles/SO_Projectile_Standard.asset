@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4506f369323e2b84aa6f4a0852123b24, type: 3}
+  m_Name: SO_Projectile_Standard
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Combat.Projectiles.ProjectileDataSO
+  _prefab: {fileID: 334941886129071734, guid: 58c83a9deb33f9540a9451db19ca306e, type: 3}
+  _tintColor: {r: 1, g: 0.9, b: 0.3, a: 1}
+  _speed: 36
+  _lifetime: 2
+  _maxRange: 40
+  _hitRadius: 0.14
+  _gravityMultiplier: 0
+  _pierceCount: 0
+  _hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  _damageType: 0
+  _bonusDamage: 0
+  _knockbackForce: 2
+  _onHitStatusEffects: []
