@@ -5,6 +5,7 @@ namespace AfterDarkProtocol.Core
     /// </summary>
     public interface IDamageable
     {
+        CombatTeam Team { get; }
         bool IsAlive { get; }
         void TakeDamage(in DamageInfo damageInfo);
     }

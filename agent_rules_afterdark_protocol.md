@@ -75,3 +75,4 @@ Assets/_Project/
    - Giải thích, thảo luận và ghi chú hướng dẫn cho người dùng bằng **Tiếng Việt** ngắn gọn, dễ hiểu.
    - Tên biến, tên hàm, tên class và comment trong code viết bằng **Tiếng Anh** chuẩn xác.
 5. **Tương thích Unity 6.7 LTS:** Không sử dụng các API đã bị deprecated của Unity cũ (VD: dùng `FindFirstObjectByType` thay cho `FindObjectOfType`, dùng `linearVelocity` thay cho `velocity` trên Rigidbody).
+6. **Đặc biết các phần cần thao tác thủ công hãy lập hướng dẫn với tôi để tôi tự thực hiện. Vì mục đích chính là học tập**

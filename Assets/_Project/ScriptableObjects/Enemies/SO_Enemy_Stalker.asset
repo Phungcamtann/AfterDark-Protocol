@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 109f1273075cf9440a086061f5d2daa1, type: 3}
+  m_Name: SO_Enemy_Stalker
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Enemies.EnemyDataSO
+  _enemyName: Stalker (Melee)
+  _baseColor: {r: 0.75, g: 0.16, b: 0.22, a: 1}
+  _maxHealth: 80
+  _moveSpeed: 5.2
+  _acceleration: 26
+  _angularSpeed: 420
+  _stoppingDistance: 1.5
+  _aggroMode: 0
+  _detectionRange: 11
+  _aggroOnDamaged: 1
+  _attackRange: 1.9
+  _attackCooldown: 1
+  _attackDamage: 14
+  _damageType: 0
+  _attackBehavior: {fileID: 11400000, guid: 177ef04a87fbf9b46af4ef426d42de73, type: 2}
+  _destroyDelayOnDeath: 1.2
+  _requiresLineOfSight: 1
+  _lineOfSightRadius: 0.15
+  _lineOfSightMask:
+    serializedVersion: 2
+    m_Bits: 4294967295

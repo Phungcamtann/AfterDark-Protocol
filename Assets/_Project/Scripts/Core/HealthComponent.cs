@@ -11,11 +11,14 @@ namespace AfterDarkProtocol.Core
     {
         [Header("Health Settings")]
         [SerializeField] private float _maxHealth = 100f;
+        [SerializeField] private CombatTeam _team = CombatTeam.Neutral;
 
+        public CombatTeam Team => _team;
         public float MaxHealth => _maxHealth;
         public float CurrentHealth { get; private set; }
         public float NormalizedHealth => _maxHealth > 0f ? CurrentHealth / _maxHealth : 0f;
         public bool IsAlive => CurrentHealth > 0f;
+        public DamageInfo LastDamageInfo { get; private set; }
 
         /// <summary>
         /// Generic invulnerability toggle (e.g., for shields or cutscenes).
@@ -40,6 +43,7 @@ namespace AfterDarkProtocol.Core
                 return;
             }
 
+            LastDamageInfo = damageInfo;
             CurrentHealth = Mathf.Max(0f, CurrentHealth - damageInfo.Amount);
             OnHealthChanged?.Invoke(CurrentHealth, _maxHealth);
             OnDamaged?.Invoke(damageInfo);
@@ -71,6 +75,21 @@ namespace AfterDarkProtocol.Core
         {
             CurrentHealth = _maxHealth;
             OnHealthChanged?.Invoke(CurrentHealth, _maxHealth);
+        }
+
+        /// <summary>
+        /// Sets maximum health dynamically (e.g., from an EnemyDataSO) and resets current health to full.
+        /// </summary>
+        public void InitializeHealth(float maxHealth)
+        {
+            _maxHealth = Mathf.Max(1f, maxHealth);
+            CurrentHealth = _maxHealth;
+            OnHealthChanged?.Invoke(CurrentHealth, _maxHealth);
+        }
+
+        public void SetTeam(CombatTeam team)
+        {
+            _team = team;
         }
     }
 }
