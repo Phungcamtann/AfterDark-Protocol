@@ -15,7 +15,7 @@ MonoBehaviour:
   _enemyName: Exploder (Kamikaze)
   _baseColor: {r: 0.95, g: 0.45, b: 0.08, a: 1}
   _maxHealth: 45
-  _moveSpeed: 30
+  _moveSpeed: 8
   _acceleration: 140
   _angularSpeed: 720
   _stoppingDistance: 1.5

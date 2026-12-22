@@ -1,14 +1,19 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace AfterDarkProtocol.Enemies.Attacks
 {
     /// <summary>
-    /// Lightweight expanding blast sphere visual for explosions (placeholder until full VFX Graph/Particles).
+    /// Lightweight pooled expanding blast sphere visual for explosions and boss slams
+    /// (placeholder until full VFX Graph/Particles). Uses a shared unlit material and
+    /// MaterialPropertyBlock to avoid runtime Instantiate/Destroy and material leaks.
     /// </summary>
     public class ExplosionVisualEffect : MonoBehaviour
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly Stack<ExplosionVisualEffect> Pool = new Stack<ExplosionVisualEffect>();
+        private static Material SharedMaterial;
 
         private Renderer _renderer;
         private MaterialPropertyBlock _propertyBlock;
@@ -17,11 +22,34 @@ namespace AfterDarkProtocol.Enemies.Attacks
         private float _elapsed;
         private Color _baseColor;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Pool.Clear();
+            SharedMaterial = null;
+        }
+
         public static void Spawn(Vector3 position, float radius, Color color, float duration = 0.28f)
         {
+            ExplosionVisualEffect effect = GetFromPool();
+            effect.transform.position = position;
+            effect.gameObject.SetActive(true);
+            effect.Initialize(radius * 2f, color, duration);
+        }
+
+        private static ExplosionVisualEffect GetFromPool()
+        {
+            while (Pool.Count > 0)
+            {
+                ExplosionVisualEffect pooled = Pool.Pop();
+                if (pooled != null)
+                {
+                    return pooled;
+                }
+            }
+
             GameObject sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             sphere.name = "VFX_ExplosionFlash";
-            sphere.transform.position = position;
             sphere.transform.localScale = Vector3.one * 0.25f;
 
             Collider col = sphere.GetComponent<Collider>();
@@ -31,24 +59,47 @@ namespace AfterDarkProtocol.Enemies.Attacks
             }
 
             Renderer renderer = sphere.GetComponent<Renderer>();
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-            if (renderer != null && shader != null)
+            if (renderer != null)
             {
-                renderer.material = new Material(shader);
+                if (SharedMaterial == null)
+                {
+                    Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                    if (shader != null)
+                    {
+                        SharedMaterial = new Material(shader);
+                    }
+                }
+
+                if (SharedMaterial != null)
+                {
+                    renderer.sharedMaterial = SharedMaterial;
+                }
+
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
             }
 
-            ExplosionVisualEffect effect = sphere.AddComponent<ExplosionVisualEffect>();
-            effect.Initialize(radius * 2f, color, duration);
+            ExplosionVisualEffect created = sphere.AddComponent<ExplosionVisualEffect>();
+            created._renderer = renderer;
+            created._propertyBlock = new MaterialPropertyBlock();
+            return created;
         }
 
         private void Initialize(float targetDiameter, Color color, float duration)
         {
-            _renderer = GetComponent<Renderer>();
-            _propertyBlock = new MaterialPropertyBlock();
+            if (_renderer == null)
+            {
+                _renderer = GetComponent<Renderer>();
+            }
+
+            if (_propertyBlock == null)
+            {
+                _propertyBlock = new MaterialPropertyBlock();
+            }
+
             _targetDiameter = Mathf.Max(0.5f, targetDiameter);
             _duration = Mathf.Max(0.05f, duration);
+            _elapsed = 0f;
             _baseColor = color;
             ApplyVisual(0f);
         }
@@ -61,12 +112,8 @@ namespace AfterDarkProtocol.Enemies.Attacks
 
             if (t >= 1f)
             {
-                if (_renderer != null && _renderer.material != null)
-                {
-                    Destroy(_renderer.material);
-                }
-
-                Destroy(gameObject);
+                gameObject.SetActive(false);
+                Pool.Push(this);
             }
         }
 

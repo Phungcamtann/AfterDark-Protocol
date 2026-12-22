@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5450cfa019891114eb1f17ae166b4bce, type: 3}
+  m_Name: SO_Wave_01_Stalkers
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Enemies.Waves.WaveDataSO
+  _waveName: 'Wave 1: Perimeter Breach'
+  _delayBeforeWave: 2
+  _maxConcurrentAlive: 30
+  _spawnGroups:
+  - _enemyPrefab: {fileID: 3949860299289471625, guid: fd062056555d022479823ada57b3979e, type: 3}
+    _count: 8
+    _spawnInterval: 1
+    _startDelay: 0
+  _bossPrefab: {fileID: 0}
+  _bossSpawnDelay: 0
