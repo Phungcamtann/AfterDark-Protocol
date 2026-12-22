@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5450cfa019891114eb1f17ae166b4bce, type: 3}
+  m_Name: SO_Wave_03_BossAssault
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Enemies.Waves.WaveDataSO
+  _waveName: 'Wave 3: Brood Tyrant'
+  _delayBeforeWave: 3.5
+  _maxConcurrentAlive: 40
+  _spawnGroups:
+  - _enemyPrefab: {fileID: 3949860299289471625, guid: fd062056555d022479823ada57b3979e, type: 3}
+    _count: 8
+    _spawnInterval: 1.4
+    _startDelay: 0.5
+  - _enemyPrefab: {fileID: 1942271751732232231, guid: e07e6ed25aa2e0e48b0f3b08c0f45bf6, type: 3}
+    _count: 3
+    _spawnInterval: 3
+    _startDelay: 3
+  - _enemyPrefab: {fileID: 4616256266213151767, guid: adb3822db2660d94a8db3daddeeceb33, type: 3}
+    _count: 2
+    _spawnInterval: 4.5
+    _startDelay: 5
+  _bossPrefab: {fileID: 166870912030029096, guid: 40bd032024537004dbc629a1fd4425b7, type: 3}
+  _bossSpawnDelay: 2

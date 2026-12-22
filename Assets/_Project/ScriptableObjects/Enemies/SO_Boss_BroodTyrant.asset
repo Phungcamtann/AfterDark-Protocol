@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07750613989b4494880baa610d4f7c7e, type: 3}
+  m_Name: SO_Boss_BroodTyrant
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Enemies.Boss.BossDataSO
+  _bossName: Brood Tyrant
+  _phase1Color: {r: 0.45, g: 0.12, b: 0.24, a: 1}
+  _phase2EnrageColor: {r: 0.82, g: 0.12, b: 0.12, a: 1}
+  _maxHealth: 1200
+  _phase2HealthThreshold: 0.5
+  _phase2SpeedMultiplier: 1.25
+  _phase2CooldownMultiplier: 0.72
+  _moveSpeed: 3.8
+  _acceleration: 24
+  _angularSpeed: 240
+  _stoppingDistance: 2.6
+  _slamRange: 3.6
+  _slamRadius: 4.2
+  _slamDamage: 32
+  _slamDamageType: 0
+  _slamTelegraphDuration: 0.85
+  _slamCooldown: 3.5
+  _slamRecoverDuration: 0.55
+  _slamCameraShake: 0.45
+  _slamTelegraphColor: {r: 1, g: 0.18, b: 0.12, a: 1}
+  _barrageMinRange: 4
+  _barrageMaxRange: 16
+  _barrageProjectileData: {fileID: 11400000, guid: ae7b1eab129d10a42b1fbc9a0c383b82, type: 2}
+  _barrageDamage: 14
+  _barragePelletCountPhase1: 5
+  _barragePelletCountPhase2: 7
+  _barrageSpreadAngle: 55
+  _barrageTelegraphDuration: 0.75
+  _barrageCooldown: 5
+  _barrageRecoverDuration: 0.45
+  _barrageTelegraphColor: {r: 0.28, g: 0.92, b: 0.25, a: 1}
+  _summonPrefabs:
+  - {fileID: 3949860299289471625, guid: fd062056555d022479823ada57b3979e, type: 3}
+  - {fileID: 4616256266213151767, guid: adb3822db2660d94a8db3daddeeceb33, type: 3}
+  _summonCount: 4
+  _summonRadius: 4.5
+  _summonTelegraphDuration: 0.9
+  _summonCooldown: 14
+  _summonRecoverDuration: 0.45
+  _summonMaxConcurrentEnemies: 18
+  _summonTelegraphColor: {r: 0.75, g: 0.22, b: 0.95, a: 1}
+  _destroyDelayOnDeath: 2

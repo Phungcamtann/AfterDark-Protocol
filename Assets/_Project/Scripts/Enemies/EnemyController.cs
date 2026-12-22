@@ -30,12 +30,20 @@ namespace AfterDarkProtocol.Enemies
 
         private NavMeshAgent _agent;
         private HealthComponent _health;
+        private StatusEffectHandler _statusEffects;
         private Collider[] _colliders;
 
         private Transform _target;
         private IDamageable _targetDamageable;
         private ProjectilePool _projectilePool;
         private TopDownCameraController _cameraController;
+
+        private Action<EnemyController> _releaseToPool;
+        private bool _isPooled;
+        private bool _hasOverrideAggroMode;
+        private EnemyAggroMode _overrideAggroMode;
+        private bool _pendingPoolRelease;
+        private float _deathReleaseTimer;
 
         private float _repathTimer;
         private float _losCheckTimer;
@@ -45,7 +53,13 @@ namespace AfterDarkProtocol.Enemies
         public EnemyDataSO Data => _data;
         public EnemyState CurrentState { get; private set; } = EnemyState.Idle;
         public Transform Target => _target;
+        public HealthComponent Health => _health;
+        public EnemyAggroMode EffectiveAggroMode =>
+            _hasOverrideAggroMode
+                ? _overrideAggroMode
+                : (_data != null ? _data.AggroMode : EnemyAggroMode.DetectionRange);
 
+        public event Action<EnemyController> OnEnemySpawned;
         public event Action<EnemyState> OnStateChanged;
         public event Action OnEnemyAttacked;
         public event Action<EnemyController> OnEnemyDied;
@@ -54,6 +68,7 @@ namespace AfterDarkProtocol.Enemies
         {
             _agent = GetComponent<NavMeshAgent>();
             _health = GetComponent<HealthComponent>();
+            _statusEffects = GetComponent<StatusEffectHandler>();
             _colliders = GetComponentsInChildren<Collider>();
 
             ApplyDataSettings();
@@ -73,9 +88,14 @@ namespace AfterDarkProtocol.Enemies
 
         private void Start()
         {
+            if (_isPooled)
+            {
+                return;
+            }
+
             ResolveSceneReferences();
 
-            if (_data != null && _data.AggroMode == EnemyAggroMode.AlwaysChase && IsTargetValid())
+            if (_data != null && EffectiveAggroMode == EnemyAggroMode.AlwaysChase && IsTargetValid())
             {
                 TransitionTo(EnemyState.Chase);
             }
@@ -85,10 +105,136 @@ namespace AfterDarkProtocol.Enemies
             }
         }
 
+        /// <summary>
+        /// Resets all runtime state and warps the NavMeshAgent cleanly when spawned from an <see cref="EnemyPool"/>.
+        /// </summary>
+        public void InitializeFromPool(
+            Vector3 position,
+            Quaternion rotation,
+            Transform target,
+            ProjectilePool projectilePool,
+            TopDownCameraController cameraController,
+            Action<EnemyController> releaseCallback,
+            EnemyAggroMode? overrideAggroMode = null)
+        {
+            _isPooled = releaseCallback != null;
+            _releaseToPool = releaseCallback;
+            _pendingPoolRelease = false;
+            _deathReleaseTimer = 0f;
+
+            _hasOverrideAggroMode = overrideAggroMode.HasValue;
+            if (overrideAggroMode.HasValue)
+            {
+                _overrideAggroMode = overrideAggroMode.Value;
+            }
+
+            if (target != null)
+            {
+                _target = target;
+                _targetDamageable = target.GetComponentInParent<IDamageable>();
+            }
+            else
+            {
+                ResolveTarget();
+            }
+
+            if (projectilePool != null)
+            {
+                _projectilePool = projectilePool;
+            }
+            else if (_projectilePool == null)
+            {
+                _projectilePool = FindAnyObjectByType<ProjectilePool>();
+            }
+
+            if (cameraController != null)
+            {
+                _cameraController = cameraController;
+            }
+            else if (_cameraController == null)
+            {
+                _cameraController = Camera.main != null
+                    ? Camera.main.GetComponent<TopDownCameraController>()
+                    : FindAnyObjectByType<TopDownCameraController>();
+            }
+
+            if (_statusEffects != null)
+            {
+                _statusEffects.ClearAllEffects();
+            }
+
+            _health.IsInvulnerable = false;
+            ApplyDataSettings();
+
+            for (int i = 0; i < _colliders.Length; i++)
+            {
+                if (_colliders[i] != null)
+                {
+                    _colliders[i].enabled = true;
+                }
+            }
+
+            Vector3 spawnPos = position;
+            if (NavMesh.SamplePosition(position, out NavMeshHit navHit, 4f, NavMesh.AllAreas))
+            {
+                spawnPos = navHit.position;
+            }
+
+            if (_agent != null)
+            {
+                _agent.enabled = false;
+                transform.SetPositionAndRotation(spawnPos, rotation);
+                _agent.enabled = true;
+                if (_agent.isOnNavMesh)
+                {
+                    _agent.Warp(spawnPos);
+                    _agent.ResetPath();
+                    _agent.isStopped = false;
+                }
+            }
+            else
+            {
+                transform.SetPositionAndRotation(spawnPos, rotation);
+            }
+
+            // Stagger repath timer so 30-50 horde enemies don't calculate NavMesh paths on the exact same frame.
+            _repathTimer = UnityEngine.Random.Range(0f, _repathInterval);
+            _losCheckTimer = 0f;
+            _nextAttackTime = 0f;
+            _hasLineOfSight = true;
+
+            CurrentState = EnemyState.Idle;
+            if (_data != null && EffectiveAggroMode == EnemyAggroMode.AlwaysChase && IsTargetValid())
+            {
+                TransitionTo(EnemyState.Chase);
+            }
+            else
+            {
+                TransitionTo(EnemyState.Idle);
+            }
+
+            OnEnemySpawned?.Invoke(this);
+        }
+
         private void Update()
         {
-            if (_data == null || CurrentState == EnemyState.Dead)
+            if (_data == null)
             {
+                return;
+            }
+
+            if (CurrentState == EnemyState.Dead)
+            {
+                if (_pendingPoolRelease)
+                {
+                    _deathReleaseTimer -= Time.deltaTime;
+                    if (_deathReleaseTimer <= 0f)
+                    {
+                        _pendingPoolRelease = false;
+                        _releaseToPool?.Invoke(this);
+                    }
+                }
+
                 return;
             }
 
@@ -137,7 +283,7 @@ namespace AfterDarkProtocol.Enemies
                 return;
             }
 
-            if (_data.AggroMode == EnemyAggroMode.AlwaysChase)
+            if (EffectiveAggroMode == EnemyAggroMode.AlwaysChase)
             {
                 TransitionTo(EnemyState.Chase);
                 return;
@@ -296,7 +442,22 @@ namespace AfterDarkProtocol.Enemies
             OnEnemyDied?.Invoke(this);
 
             float delay = _data != null ? _data.DestroyDelayOnDeath : 1f;
-            Destroy(gameObject, delay);
+            if (_isPooled && _releaseToPool != null)
+            {
+                if (delay <= 0f)
+                {
+                    _releaseToPool.Invoke(this);
+                }
+                else
+                {
+                    _deathReleaseTimer = delay;
+                    _pendingPoolRelease = true;
+                }
+            }
+            else
+            {
+                Destroy(gameObject, delay);
+            }
         }
 
         private EnemyAttackContext BuildAttackContext()

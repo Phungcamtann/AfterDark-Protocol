@@ -49,6 +49,7 @@ namespace AfterDarkProtocol.Enemies
 
         private void OnEnable()
         {
+            _controller.OnEnemySpawned += HandleEnemySpawned;
             _health.OnDamaged += HandleDamaged;
             _health.OnDied += HandleDied;
             _statusEffects.OnEffectApplied += HandleStatusChanged;
@@ -57,10 +58,29 @@ namespace AfterDarkProtocol.Enemies
 
         private void OnDisable()
         {
+            _controller.OnEnemySpawned -= HandleEnemySpawned;
             _health.OnDamaged -= HandleDamaged;
             _health.OnDied -= HandleDied;
             _statusEffects.OnEffectApplied -= HandleStatusChanged;
             _statusEffects.OnEffectRemoved -= HandleStatusChanged;
+        }
+
+        public void ResetVisuals()
+        {
+            _isDead = false;
+            _hitFlashTimer = 0f;
+
+            if (_controller != null && _controller.Data != null)
+            {
+                _baseColor = _controller.Data.BaseColor;
+            }
+
+            ApplyColor(_baseColor);
+        }
+
+        private void HandleEnemySpawned(EnemyController _)
+        {
+            ResetVisuals();
         }
 
         private void Update()
