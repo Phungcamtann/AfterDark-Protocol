@@ -23,6 +23,7 @@ namespace AfterDarkProtocol.Combat.Projectiles
 
         private ProjectileDataSO _data;
         private GameObject _owner;
+        private CombatTeam _ownerTeam;
         private Action<Projectile> _releaseCallback;
         private Vector3 _velocity;
         private float _totalDamage;
@@ -48,6 +49,8 @@ namespace AfterDarkProtocol.Combat.Projectiles
         {
             _data = data;
             _owner = owner;
+            IDamageable ownerDamageable = owner != null ? owner.GetComponentInParent<IDamageable>() : null;
+            _ownerTeam = ownerDamageable != null ? ownerDamageable.Team : CombatTeam.Neutral;
             _releaseCallback = releaseCallback;
             _totalDamage = Mathf.Max(0f, weaponDamage + data.BonusDamage);
             _elapsedTime = 0f;
@@ -146,8 +149,19 @@ namespace AfterDarkProtocol.Combat.Projectiles
                 _hitColliders.Add(col);
 
                 IDamageable damageable = col.GetComponentInParent<IDamageable>();
-                if (damageable != null && damageable.IsAlive)
+                if (damageable != null)
                 {
+                    // Pass straight through allies of the same team (no friendly fire, no blocked shots).
+                    if (_ownerTeam != CombatTeam.Neutral && damageable.Team == _ownerTeam)
+                    {
+                        continue;
+                    }
+
+                    if (!damageable.IsAlive)
+                    {
+                        continue;
+                    }
+
                     DamageInfo damageInfo = new DamageInfo(
                         amount: _totalDamage,
                         damageType: _data.DamageType,
