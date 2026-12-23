@@ -21,6 +21,7 @@ namespace AfterDarkProtocol.UI
         [SerializeField] private HealthComponent _playerHealth;
         [SerializeField] private StatusEffectHandler _playerStatusEffects;
         [SerializeField] private PlayerDash _playerDash;
+        [SerializeField] private PlayerFlashlight _playerFlashlight;
         [SerializeField] private WeaponController _weaponController;
         [SerializeField] private WaveSpawner _waveSpawner;
 
@@ -30,6 +31,7 @@ namespace AfterDarkProtocol.UI
         [SerializeField] private TMP_Text _healthLabelText;
         [SerializeField] private UnityEngine.UI.Image _dashFill;
         [SerializeField] private TMP_Text _dashStatusText;
+        [SerializeField] private TMP_Text _flashlightStatusText;
         [SerializeField] private GameObject _statusBadgeRoot;
         [SerializeField] private UnityEngine.UI.Image _statusBadgeBackground;
         [SerializeField] private TMP_Text _statusBadgeText;
@@ -87,6 +89,11 @@ namespace AfterDarkProtocol.UI
                 _playerDash.OnDashCooldownChanged += HandleDashCooldownChanged;
             }
 
+            if (_playerFlashlight != null)
+            {
+                _playerFlashlight.OnFlashlightToggled += HandleFlashlightToggled;
+            }
+
             if (_weaponController != null)
             {
                 _weaponController.OnWeaponSwitched += HandleWeaponSwitched;
@@ -122,6 +129,11 @@ namespace AfterDarkProtocol.UI
             if (_playerDash != null)
             {
                 _playerDash.OnDashCooldownChanged -= HandleDashCooldownChanged;
+            }
+
+            if (_playerFlashlight != null)
+            {
+                _playerFlashlight.OnFlashlightToggled -= HandleFlashlightToggled;
             }
 
             if (_weaponController != null)
@@ -229,6 +241,10 @@ namespace AfterDarkProtocol.UI
             }
 
             HandleDashCooldownChanged(0f, 1f);
+            if (_playerFlashlight != null)
+            {
+                HandleFlashlightToggled(_playerFlashlight.IsOn);
+            }
             RefreshStatusBadge();
 
             if (_weaponController != null && _weaponController.CurrentWeapon != null)
@@ -343,6 +359,25 @@ namespace AfterDarkProtocol.UI
                     _dashStatusText.text = string.Format(fmt, remaining);
                     _dashStatusText.color = UIThemePalette.TextSecondary;
                 }
+            }
+        }
+
+        private void HandleFlashlightToggled(bool isOn)
+        {
+            if (_flashlightStatusText == null)
+            {
+                return;
+            }
+
+            if (isOn)
+            {
+                _flashlightStatusText.text = _strings != null ? _strings.FlashlightOnLabel : "FLASHLIGHT [F]: ON";
+                _flashlightStatusText.color = UIThemePalette.AccentAmber;
+            }
+            else
+            {
+                _flashlightStatusText.text = _strings != null ? _strings.FlashlightOffLabel : "FLASHLIGHT [F]: OFF";
+                _flashlightStatusText.color = UIThemePalette.TextSecondary;
             }
         }
 
@@ -575,6 +610,11 @@ namespace AfterDarkProtocol.UI
             if (_playerDash == null)
             {
                 _playerDash = FindAnyObjectByType<PlayerDash>();
+            }
+
+            if (_playerFlashlight == null)
+            {
+                _playerFlashlight = FindAnyObjectByType<PlayerFlashlight>();
             }
 
             if (_playerHealth == null && _weaponController != null)

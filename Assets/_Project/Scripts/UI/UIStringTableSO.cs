@@ -15,6 +15,8 @@ namespace AfterDarkProtocol.UI
         [SerializeField] private string _healthLabel = "HP";
         [SerializeField] private string _dashReadyLabel = "DASH READY";
         [SerializeField] private string _dashCooldownFormat = "DASH {0:F1}s";
+        [SerializeField] private string _flashlightOnLabel = "FLASHLIGHT [F]: ON";
+        [SerializeField] private string _flashlightOffLabel = "FLASHLIGHT [F]: OFF";
         [SerializeField] private string _reloadingLabel = "RELOADING";
 
         [Header("Wave & Boss HUD")]
@@ -49,6 +51,8 @@ namespace AfterDarkProtocol.UI
         public string HealthLabel => _healthLabel;
         public string DashReadyLabel => _dashReadyLabel;
         public string DashCooldownFormat => _dashCooldownFormat;
+        public string FlashlightOnLabel => _flashlightOnLabel;
+        public string FlashlightOffLabel => _flashlightOffLabel;
         public string ReloadingLabel => _reloadingLabel;
 
         public string WaveFormat => _waveFormat;

@@ -22,6 +22,7 @@ namespace AfterDarkProtocol.Player
         [SerializeField] private string _reloadActionName = "Reload";
         [SerializeField] private string _previousWeaponActionName = "Previous";
         [SerializeField] private string _nextWeaponActionName = "Next";
+        [SerializeField] private string _flashlightActionName = "Flashlight";
 
         private InputActionMap _playerActionMap;
         private InputAction _moveAction;
@@ -30,6 +31,7 @@ namespace AfterDarkProtocol.Player
         private InputAction _reloadAction;
         private InputAction _previousWeaponAction;
         private InputAction _nextWeaponAction;
+        private InputAction _flashlightAction;
 
         public Vector2 MoveInput { get; private set; }
         public Vector2 PointerScreenPosition { get; private set; }
@@ -40,6 +42,7 @@ namespace AfterDarkProtocol.Player
         public event Action OnReloadPressed;
         public event Action<int> OnWeaponCycle;
         public event Action<int> OnWeaponSlotSelected;
+        public event Action OnFlashlightTogglePressed;
 
         private void Awake()
         {
@@ -58,6 +61,7 @@ namespace AfterDarkProtocol.Player
             _reloadAction = _playerActionMap.FindAction(_reloadActionName, throwIfNotFound: false);
             _previousWeaponAction = _playerActionMap.FindAction(_previousWeaponActionName, throwIfNotFound: false);
             _nextWeaponAction = _playerActionMap.FindAction(_nextWeaponActionName, throwIfNotFound: false);
+            _flashlightAction = _playerActionMap.FindAction(_flashlightActionName, throwIfNotFound: false);
         }
 
         private void OnEnable()
@@ -89,6 +93,11 @@ namespace AfterDarkProtocol.Player
             {
                 _nextWeaponAction.performed += HandleNextWeaponPerformed;
             }
+
+            if (_flashlightAction != null)
+            {
+                _flashlightAction.performed += HandleFlashlightPerformed;
+            }
         }
 
         private void OnDisable()
@@ -118,6 +127,11 @@ namespace AfterDarkProtocol.Player
             if (_nextWeaponAction != null)
             {
                 _nextWeaponAction.performed -= HandleNextWeaponPerformed;
+            }
+
+            if (_flashlightAction != null)
+            {
+                _flashlightAction.performed -= HandleFlashlightPerformed;
             }
 
             _playerActionMap.Disable();
@@ -154,6 +168,11 @@ namespace AfterDarkProtocol.Player
                     OnReloadPressed?.Invoke();
                 }
 
+                if (_flashlightAction == null && keyboard.fKey.wasPressedThisFrame)
+                {
+                    OnFlashlightTogglePressed?.Invoke();
+                }
+
                 if (keyboard.digit1Key.wasPressedThisFrame) OnWeaponSlotSelected?.Invoke(0);
                 else if (keyboard.digit2Key.wasPressedThisFrame) OnWeaponSlotSelected?.Invoke(1);
                 else if (keyboard.digit3Key.wasPressedThisFrame) OnWeaponSlotSelected?.Invoke(2);
@@ -184,6 +203,11 @@ namespace AfterDarkProtocol.Player
         private void HandleNextWeaponPerformed(InputAction.CallbackContext context)
         {
             OnWeaponCycle?.Invoke(1);
+        }
+
+        private void HandleFlashlightPerformed(InputAction.CallbackContext context)
+        {
+            OnFlashlightTogglePressed?.Invoke();
         }
     }
 }
