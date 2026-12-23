@@ -16,6 +16,7 @@ namespace AfterDarkProtocol.Player
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         [Header("Respawn Settings")]
+        [SerializeField] private bool _autoRespawnEnabled = false;
         [SerializeField, Min(0.2f)] private float _respawnDelay = 2f;
 
         [Header("Damage Feedback")]
@@ -117,10 +118,16 @@ namespace AfterDarkProtocol.Player
 
         private void HandleDied()
         {
-            _isRespawning = true;
-            _respawnTimer = _respawnDelay;
             _hitFlashTimer = 0f;
             SetGameplayEnabled(false);
+
+            if (!_autoRespawnEnabled)
+            {
+                return;
+            }
+
+            _isRespawning = true;
+            _respawnTimer = _respawnDelay;
             SetRenderersVisible(false);
         }
 

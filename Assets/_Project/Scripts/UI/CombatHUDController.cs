@@ -1,0 +1,596 @@
+using AfterDarkProtocol.Combat.StatusEffects;
+using AfterDarkProtocol.Combat.Weapons;
+using AfterDarkProtocol.Core;
+using AfterDarkProtocol.Enemies.Boss;
+using AfterDarkProtocol.Enemies.Waves;
+using AfterDarkProtocol.Player;
+using TMPro;
+using UnityEngine;
+
+namespace AfterDarkProtocol.UI
+{
+    /// <summary>
+    /// Decoupled Combat HUD controller listening exclusively to C# events from Player,
+    /// WeaponController, StatusEffectHandler, WaveSpawner, and BossController.
+    /// All user-facing strings are sourced from <see cref="UIStringTableSO"/>.
+    /// </summary>
+    public class CombatHUDController : MonoBehaviour
+    {
+        [Header("Data & Scene References")]
+        [SerializeField] private UIStringTableSO _strings;
+        [SerializeField] private HealthComponent _playerHealth;
+        [SerializeField] private StatusEffectHandler _playerStatusEffects;
+        [SerializeField] private PlayerDash _playerDash;
+        [SerializeField] private WeaponController _weaponController;
+        [SerializeField] private WaveSpawner _waveSpawner;
+
+        [Header("Bottom-Left: Player Status")]
+        [SerializeField] private UnityEngine.UI.Image _healthFill;
+        [SerializeField] private TMP_Text _healthValueText;
+        [SerializeField] private TMP_Text _healthLabelText;
+        [SerializeField] private UnityEngine.UI.Image _dashFill;
+        [SerializeField] private TMP_Text _dashStatusText;
+        [SerializeField] private GameObject _statusBadgeRoot;
+        [SerializeField] private UnityEngine.UI.Image _statusBadgeBackground;
+        [SerializeField] private TMP_Text _statusBadgeText;
+
+        [Header("Bottom-Right: Weapon & Ammo")]
+        [SerializeField] private TMP_Text _weaponNameText;
+        [SerializeField] private TMP_Text _ammoText;
+        [SerializeField] private GameObject _reloadBarRoot;
+        [SerializeField] private UnityEngine.UI.Image _reloadBarFill;
+        [SerializeField] private TMP_Text _reloadingLabelText;
+        [SerializeField] private UnityEngine.UI.Image[] _weaponSlotBackgrounds;
+        [SerializeField] private TMP_Text[] _weaponSlotLabels;
+
+        [Header("Top-Center: Wave & Boss")]
+        [SerializeField] private TMP_Text _waveCounterText;
+        [SerializeField] private TMP_Text _hostilesCounterText;
+        [SerializeField] private CanvasGroup _waveBannerGroup;
+        [SerializeField] private TMP_Text _waveBannerText;
+        [SerializeField] private GameObject _bossBarRoot;
+        [SerializeField] private TMP_Text _bossNameText;
+        [SerializeField] private TMP_Text _bossPhaseBadgeText;
+        [SerializeField] private UnityEngine.UI.Image _bossHealthFill;
+
+        [Header("Screen Feedback")]
+        [SerializeField] private UnityEngine.UI.Image _damageVignette;
+        [SerializeField, Min(0.1f)] private float _damageFlashFadeSpeed = 2.8f;
+        [SerializeField, Range(0.1f, 0.7f)] private float _damageFlashMaxAlpha = 0.42f;
+
+        private BossController _trackedBoss;
+        private float _damageVignetteAlpha;
+        private float _bannerTimer;
+        private float _bannerDuration = 2.2f;
+
+        private void Awake()
+        {
+            ResolveDependencies();
+        }
+
+        private void OnEnable()
+        {
+            if (_playerHealth != null)
+            {
+                _playerHealth.OnHealthChanged += HandlePlayerHealthChanged;
+                _playerHealth.OnDamaged += HandlePlayerDamaged;
+            }
+
+            if (_playerStatusEffects != null)
+            {
+                _playerStatusEffects.OnEffectApplied += HandleStatusEffectChanged;
+                _playerStatusEffects.OnEffectRemoved += HandleStatusEffectChanged;
+            }
+
+            if (_playerDash != null)
+            {
+                _playerDash.OnDashCooldownChanged += HandleDashCooldownChanged;
+            }
+
+            if (_weaponController != null)
+            {
+                _weaponController.OnWeaponSwitched += HandleWeaponSwitched;
+                _weaponController.OnAmmoChanged += HandleAmmoChanged;
+                _weaponController.OnReloadStarted += HandleReloadStarted;
+                _weaponController.OnReloadCompleted += HandleReloadCompleted;
+            }
+
+            if (_waveSpawner != null)
+            {
+                _waveSpawner.OnWaveStarting += HandleWaveStarting;
+                _waveSpawner.OnWaveStarted += HandleWaveStarted;
+                _waveSpawner.OnEnemyCountChanged += HandleEnemyCountChanged;
+                _waveSpawner.OnWaveCleared += HandleWaveCleared;
+                _waveSpawner.OnBossSpawned += HandleBossSpawned;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_playerHealth != null)
+            {
+                _playerHealth.OnHealthChanged -= HandlePlayerHealthChanged;
+                _playerHealth.OnDamaged -= HandlePlayerDamaged;
+            }
+
+            if (_playerStatusEffects != null)
+            {
+                _playerStatusEffects.OnEffectApplied -= HandleStatusEffectChanged;
+                _playerStatusEffects.OnEffectRemoved -= HandleStatusEffectChanged;
+            }
+
+            if (_playerDash != null)
+            {
+                _playerDash.OnDashCooldownChanged -= HandleDashCooldownChanged;
+            }
+
+            if (_weaponController != null)
+            {
+                _weaponController.OnWeaponSwitched -= HandleWeaponSwitched;
+                _weaponController.OnAmmoChanged -= HandleAmmoChanged;
+                _weaponController.OnReloadStarted -= HandleReloadStarted;
+                _weaponController.OnReloadCompleted -= HandleReloadCompleted;
+            }
+
+            if (_waveSpawner != null)
+            {
+                _waveSpawner.OnWaveStarting -= HandleWaveStarting;
+                _waveSpawner.OnWaveStarted -= HandleWaveStarted;
+                _waveSpawner.OnEnemyCountChanged -= HandleEnemyCountChanged;
+                _waveSpawner.OnWaveCleared -= HandleWaveCleared;
+                _waveSpawner.OnBossSpawned -= HandleBossSpawned;
+            }
+
+            UntrackBoss();
+        }
+
+        private void Start()
+        {
+            ApplyStaticLabels();
+            SyncInitialState();
+        }
+
+        private void Update()
+        {
+            UpdateReloadProgress();
+            UpdateDamageVignette();
+            UpdateWaveBanner();
+        }
+
+        public void ShowWaveBanner(string message, float duration = 2.2f)
+        {
+            if (_waveBannerGroup == null || _waveBannerText == null)
+            {
+                return;
+            }
+
+            _waveBannerText.text = message;
+            _bannerDuration = Mathf.Max(0.4f, duration);
+            _bannerTimer = _bannerDuration;
+            _waveBannerGroup.alpha = 1f;
+            _waveBannerGroup.gameObject.SetActive(true);
+        }
+
+        public void TriggerDamageFlash()
+        {
+            _damageVignetteAlpha = _damageFlashMaxAlpha;
+            ApplyDamageVignetteAlpha(_damageVignetteAlpha);
+        }
+
+        public void SetBossBarPreview(bool visible, string bossName, float normalizedHealth, bool phase2)
+        {
+            if (_bossBarRoot == null)
+            {
+                return;
+            }
+
+            _bossBarRoot.SetActive(visible);
+            if (!visible)
+            {
+                return;
+            }
+
+            if (_bossNameText != null)
+            {
+                _bossNameText.text = bossName;
+            }
+
+            if (_bossHealthFill != null)
+            {
+                _bossHealthFill.fillAmount = Mathf.Clamp01(normalizedHealth);
+                _bossHealthFill.color = phase2 ? UIThemePalette.BossPhase2 : UIThemePalette.BossPhase1;
+            }
+
+            if (_bossPhaseBadgeText != null)
+            {
+                _bossPhaseBadgeText.gameObject.SetActive(phase2);
+                _bossPhaseBadgeText.text = _strings != null ? _strings.BossPhase2Label : "PHASE 2 — ENRAGED";
+            }
+        }
+
+        private void ApplyStaticLabels()
+        {
+            if (_healthLabelText != null)
+            {
+                _healthLabelText.text = _strings != null ? _strings.HealthLabel : "HP";
+            }
+
+            if (_reloadingLabelText != null)
+            {
+                _reloadingLabelText.text = _strings != null ? _strings.ReloadingLabel : "RELOADING";
+            }
+        }
+
+        private void SyncInitialState()
+        {
+            if (_playerHealth != null)
+            {
+                HandlePlayerHealthChanged(_playerHealth.CurrentHealth, _playerHealth.MaxHealth);
+            }
+
+            HandleDashCooldownChanged(0f, 1f);
+            RefreshStatusBadge();
+
+            if (_weaponController != null && _weaponController.CurrentWeapon != null)
+            {
+                HandleWeaponSwitched(_weaponController.CurrentWeaponIndex, _weaponController.CurrentWeapon);
+                HandleAmmoChanged(_weaponController.CurrentAmmo, _weaponController.MaxAmmo);
+            }
+
+            if (_reloadBarRoot != null)
+            {
+                _reloadBarRoot.SetActive(false);
+            }
+
+            if (_bossBarRoot != null)
+            {
+                _bossBarRoot.SetActive(false);
+            }
+
+            if (_waveBannerGroup != null)
+            {
+                _waveBannerGroup.alpha = 0f;
+                _waveBannerGroup.gameObject.SetActive(false);
+            }
+
+            if (_waveSpawner != null)
+            {
+                UpdateWaveCounter(Mathf.Max(1, _waveSpawner.CurrentWaveNumber), Mathf.Max(1, _waveSpawner.TotalWaves));
+                HandleEnemyCountChanged(_waveSpawner.TotalAliveCount, _waveSpawner.RemainingToSpawn);
+            }
+
+            ApplyDamageVignetteAlpha(0f);
+        }
+
+        private void HandlePlayerHealthChanged(float current, float max)
+        {
+            float normalized = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+
+            if (_healthFill != null)
+            {
+                _healthFill.fillAmount = normalized;
+                _healthFill.color = normalized > 0.55f
+                    ? UIThemePalette.HealthHigh
+                    : (normalized > 0.25f ? UIThemePalette.HealthMid : UIThemePalette.HealthLow);
+            }
+
+            if (_healthValueText != null)
+            {
+                _healthValueText.text = $"{Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";
+            }
+        }
+
+        private void HandlePlayerDamaged(DamageInfo _)
+        {
+            TriggerDamageFlash();
+        }
+
+        private void HandleStatusEffectChanged(StatusEffectInstance _)
+        {
+            RefreshStatusBadge();
+        }
+
+        private void RefreshStatusBadge()
+        {
+            if (_statusBadgeRoot == null)
+            {
+                return;
+            }
+
+            bool hasEffects = _playerStatusEffects != null && _playerStatusEffects.HasActiveEffects;
+            _statusBadgeRoot.SetActive(hasEffects);
+
+            if (!hasEffects)
+            {
+                return;
+            }
+
+            StatusEffectInstance active = _playerStatusEffects.ActiveEffects[0];
+            if (_statusBadgeText != null)
+            {
+                _statusBadgeText.text = active.Data.DisplayName.ToUpperInvariant();
+            }
+
+            if (_statusBadgeBackground != null)
+            {
+                Color tint = active.Data.TintColor;
+                tint.a = 0.88f;
+                _statusBadgeBackground.color = tint;
+            }
+        }
+
+        private void HandleDashCooldownChanged(float remaining, float total)
+        {
+            bool isReady = remaining <= 0.01f;
+            float fill = total > 0f ? 1f - Mathf.Clamp01(remaining / total) : 1f;
+
+            if (_dashFill != null)
+            {
+                _dashFill.fillAmount = isReady ? 1f : fill;
+                _dashFill.color = isReady ? UIThemePalette.AccentCyan : UIThemePalette.TextSecondary;
+            }
+
+            if (_dashStatusText != null)
+            {
+                if (isReady)
+                {
+                    _dashStatusText.text = _strings != null ? _strings.DashReadyLabel : "DASH READY";
+                    _dashStatusText.color = UIThemePalette.AccentCyan;
+                }
+                else
+                {
+                    string fmt = _strings != null ? _strings.DashCooldownFormat : "DASH {0:F1}s";
+                    _dashStatusText.text = string.Format(fmt, remaining);
+                    _dashStatusText.color = UIThemePalette.TextSecondary;
+                }
+            }
+        }
+
+        private void HandleWeaponSwitched(int slotIndex, WeaponDataSO weapon)
+        {
+            if (_weaponNameText != null && weapon != null)
+            {
+                _weaponNameText.text = weapon.WeaponName.ToUpperInvariant();
+            }
+
+            if (_weaponSlotBackgrounds != null)
+            {
+                for (int i = 0; i < _weaponSlotBackgrounds.Length; i++)
+                {
+                    if (_weaponSlotBackgrounds[i] == null)
+                    {
+                        continue;
+                    }
+
+                    bool isActive = i == slotIndex;
+                    _weaponSlotBackgrounds[i].color = isActive ? UIThemePalette.SlotActive : UIThemePalette.SlotInactive;
+
+                    if (_weaponSlotLabels != null && i < _weaponSlotLabels.Length && _weaponSlotLabels[i] != null)
+                    {
+                        _weaponSlotLabels[i].color = isActive ? UIThemePalette.TextPrimary : UIThemePalette.TextSecondary;
+                    }
+                }
+            }
+
+            if (_reloadBarRoot != null)
+            {
+                _reloadBarRoot.SetActive(false);
+            }
+        }
+
+        private void HandleAmmoChanged(int current, int max)
+        {
+            if (_ammoText != null)
+            {
+                _ammoText.text = $"{current} <color=#9CA3AF>/ {max}</color>";
+            }
+        }
+
+        private void HandleReloadStarted(float _)
+        {
+            if (_reloadBarRoot != null)
+            {
+                _reloadBarRoot.SetActive(true);
+            }
+        }
+
+        private void HandleReloadCompleted()
+        {
+            if (_reloadBarRoot != null)
+            {
+                _reloadBarRoot.SetActive(false);
+            }
+        }
+
+        private void HandleWaveStarting(int waveNumber, int totalWaves, float delay)
+        {
+            UpdateWaveCounter(waveNumber, totalWaves);
+            string fmt = _strings != null ? _strings.WaveIncomingFormat : "WAVE {0} INCOMING...";
+            ShowWaveBanner(string.Format(fmt, waveNumber), Mathf.Max(1.6f, delay));
+        }
+
+        private void HandleWaveStarted(int waveNumber, int totalWaves, WaveDataSO waveData)
+        {
+            UpdateWaveCounter(waveNumber, totalWaves);
+            if (waveData != null && !string.IsNullOrEmpty(waveData.WaveName))
+            {
+                ShowWaveBanner(waveData.WaveName.ToUpperInvariant(), 2.0f);
+            }
+        }
+
+        private void HandleWaveCleared(int waveNumber, int totalWaves)
+        {
+            string fmt = _strings != null ? _strings.WaveClearedFormat : "WAVE {0} CLEARED";
+            ShowWaveBanner(string.Format(fmt, waveNumber), 1.8f);
+        }
+
+        private void HandleEnemyCountChanged(int aliveCount, int remainingToSpawn)
+        {
+            if (_hostilesCounterText != null)
+            {
+                int totalRemaining = Mathf.Max(0, aliveCount + remainingToSpawn);
+                string fmt = _strings != null ? _strings.HostilesFormat : "HOSTILES: {0}";
+                _hostilesCounterText.text = string.Format(fmt, totalRemaining);
+            }
+        }
+
+        private void HandleBossSpawned(BossController boss)
+        {
+            UntrackBoss();
+            if (boss == null)
+            {
+                return;
+            }
+
+            _trackedBoss = boss;
+            _trackedBoss.Health.OnHealthChanged += HandleBossHealthChanged;
+            _trackedBoss.OnPhaseChanged += HandleBossPhaseChanged;
+            _trackedBoss.OnBossDied += HandleBossDied;
+
+            string bossName = _trackedBoss.Data != null
+                ? _trackedBoss.Data.BossName.ToUpperInvariant()
+                : (_strings != null ? _strings.BossDefaultName : "BROOD TYRANT");
+
+            SetBossBarPreview(true, bossName, _trackedBoss.Health.NormalizedHealth, _trackedBoss.CurrentPhase >= 2);
+        }
+
+        private void HandleBossHealthChanged(float current, float max)
+        {
+            if (_bossHealthFill != null)
+            {
+                _bossHealthFill.fillAmount = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+            }
+        }
+
+        private void HandleBossPhaseChanged(int phase)
+        {
+            bool isPhase2 = phase >= 2;
+            if (_bossHealthFill != null)
+            {
+                _bossHealthFill.color = isPhase2 ? UIThemePalette.BossPhase2 : UIThemePalette.BossPhase1;
+            }
+
+            if (_bossPhaseBadgeText != null)
+            {
+                _bossPhaseBadgeText.gameObject.SetActive(isPhase2);
+                _bossPhaseBadgeText.text = _strings != null ? _strings.BossPhase2Label : "PHASE 2 — ENRAGED";
+            }
+        }
+
+        private void HandleBossDied(BossController _)
+        {
+            UntrackBoss();
+            if (_bossBarRoot != null)
+            {
+                _bossBarRoot.SetActive(false);
+            }
+        }
+
+        private void UntrackBoss()
+        {
+            if (_trackedBoss == null)
+            {
+                return;
+            }
+
+            if (_trackedBoss.Health != null)
+            {
+                _trackedBoss.Health.OnHealthChanged -= HandleBossHealthChanged;
+            }
+
+            _trackedBoss.OnPhaseChanged -= HandleBossPhaseChanged;
+            _trackedBoss.OnBossDied -= HandleBossDied;
+            _trackedBoss = null;
+        }
+
+        private void UpdateWaveCounter(int waveNumber, int totalWaves)
+        {
+            if (_waveCounterText != null)
+            {
+                string fmt = _strings != null ? _strings.WaveFormat : "WAVE {0} / {1}";
+                _waveCounterText.text = string.Format(fmt, waveNumber, totalWaves);
+            }
+        }
+
+        private void UpdateReloadProgress()
+        {
+            if (_weaponController == null || !_weaponController.IsReloading || _reloadBarFill == null)
+            {
+                return;
+            }
+
+            _reloadBarFill.fillAmount = Mathf.Clamp01(_weaponController.ReloadProgress);
+        }
+
+        private void UpdateDamageVignette()
+        {
+            if (_damageVignetteAlpha <= 0f)
+            {
+                return;
+            }
+
+            _damageVignetteAlpha = Mathf.MoveTowards(_damageVignetteAlpha, 0f, _damageFlashFadeSpeed * Time.unscaledDeltaTime);
+            ApplyDamageVignetteAlpha(_damageVignetteAlpha);
+        }
+
+        private void ApplyDamageVignetteAlpha(float alpha)
+        {
+            if (_damageVignette == null)
+            {
+                return;
+            }
+
+            Color c = _damageVignette.color;
+            c.a = alpha;
+            _damageVignette.color = c;
+            _damageVignette.enabled = alpha > 0.005f;
+        }
+
+        private void UpdateWaveBanner()
+        {
+            if (_bannerTimer <= 0f || _waveBannerGroup == null)
+            {
+                return;
+            }
+
+            _bannerTimer -= Time.unscaledDeltaTime;
+            if (_bannerTimer <= 0f)
+            {
+                _waveBannerGroup.alpha = 0f;
+                _waveBannerGroup.gameObject.SetActive(false);
+            }
+            else if (_bannerTimer < 0.45f)
+            {
+                _waveBannerGroup.alpha = Mathf.Clamp01(_bannerTimer / 0.45f);
+            }
+        }
+
+        private void ResolveDependencies()
+        {
+            if (_weaponController == null)
+            {
+                _weaponController = FindAnyObjectByType<WeaponController>();
+            }
+
+            if (_playerDash == null)
+            {
+                _playerDash = FindAnyObjectByType<PlayerDash>();
+            }
+
+            if (_playerHealth == null && _weaponController != null)
+            {
+                _playerHealth = _weaponController.GetComponent<HealthComponent>();
+            }
+
+            if (_playerStatusEffects == null && _weaponController != null)
+            {
+                _playerStatusEffects = _weaponController.GetComponent<StatusEffectHandler>();
+            }
+
+            if (_waveSpawner == null)
+            {
+                _waveSpawner = FindAnyObjectByType<WaveSpawner>();
+            }
+        }
+    }
+}

@@ -60,6 +60,7 @@ namespace AfterDarkProtocol.Enemies.Waves
         public event Action<int, int, float> OnWaveStarting;
         public event Action<int, int, WaveDataSO> OnWaveStarted;
         public event Action<int, int> OnEnemyCountChanged;
+        public event Action OnAnyEnemyKilled;
         public event Action<BossController> OnBossSpawned;
         public event Action<int, int> OnWaveCleared;
         public event Action OnAllWavesCleared;
@@ -338,6 +339,7 @@ namespace AfterDarkProtocol.Enemies.Waves
             enemy.OnEnemyDied -= HandleRegularEnemyDied;
             if (_aliveEnemies.Remove(enemy))
             {
+                OnAnyEnemyKilled?.Invoke();
                 NotifyEnemyCountChanged();
                 if (State == WaveSpawnerState.WaitingForClear)
                 {
@@ -356,6 +358,7 @@ namespace AfterDarkProtocol.Enemies.Waves
             if (_activeBoss == boss)
             {
                 _activeBoss = null;
+                OnAnyEnemyKilled?.Invoke();
                 NotifyEnemyCountChanged();
                 if (State == WaveSpawnerState.WaitingForClear)
                 {
