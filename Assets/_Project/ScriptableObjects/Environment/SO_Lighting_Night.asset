@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecc641ef8a2617d44b8d2f41ebe2e104, type: 3}
+  m_Name: SO_Lighting_Night
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Environment.LightingPresetSO
+  _directionalColor: {r: 0.35686275, g: 0.50980395, b: 0.75686276, a: 1}
+  _directionalIntensity: 0.85
+  _directionalEulerAngles: {x: 62, y: 145, z: 0}
+  _ambientColor: {r: 0.032, g: 0.048, b: 0.082, a: 1}
+  _fogEnabled: 1
+  _fogColor: {r: 0.015, g: 0.022, b: 0.04, a: 1}
+  _fogDensity: 0.022
+  _postExposure: -0.15
+  _vignetteIntensity: 0.34
+  _bloomIntensity: 0.55
