@@ -47,22 +47,38 @@ Agent **TUYỆT ĐỐI KHÔNG** tự ý thêm hoặc thiết kế quá mức (ov
 - **Interface:** Bắt đầu bằng chữ `I` (VD: `IDamageable`, `IInteractable`).
 - **Namespace:** Sử dụng namespace `AfterDarkProtocol.<Module>` (VD: `AfterDarkProtocol.Combat`, `AfterDarkProtocol.AI`, `AfterDarkProtocol.UI`).
 
-### Cấu trúc thư mục chuẩn (`Assets/_Project/`)
-Mọi file tự tạo phải nằm trong `Assets/_Project/` (tách biệt với Asset Store bên ngoài):
+### Cấu trúc thư mục chuẩn (`Assets/`)
+Tách biệt rõ tài nguyên tự phát triển (`Assets/_Project/`) và tài nguyên bên ngoài (`Assets/ThirdParty/`):
 ```text
-Assets/_Project/
-├── Art/            # Models (Tripo Pro), Materials, Textures, Shaders, Animations
-├── Audio/          # SFX, BGM
-├── Prefabs/        # Player, Enemies, Weapons, Projectiles, VFX, Environment
-├── Scenes/         # Scene_MainMenu, Scene_TrainHub, Scene_Raid_01
-├── ScriptableObjects/ # WeaponData, EnemyData, WaveData
-└── Scripts/
-    ├── Core/       # GameManager, PoolManager, SaveSystem, SceneLoader
-    ├── Player/     # PlayerMovement, PlayerAim, PlayerHealth, PlayerDash
-    ├── Combat/     # WeaponController, Projectile, IDamageable
-    ├── Enemies/    # EnemyAI, EnemyHealth, BossController, WaveSpawner
-    ├── Hub/        # TrainInteractable, WeaponUpgradeNPC
-    └── UI/         # HUDController, UpgradeUI, MenuUI
+Assets/
+├── _Project/
+│   ├── Art/
+│   │   ├── Materials/         # Materials tự tạo
+│   │   └── UI/                # Sprites & Textures cho UI
+│   ├── Audio/                 # SFX, BGM
+│   ├── Input/                 # InputSystem_Actions.inputactions
+│   ├── Prefabs/               # Enemies/, Projectiles/, UI/, Player/, VFX/
+│   ├── Scenes/                # Scene_Sandbox, Scene_MainMenu, Scene_TrainHub, Scene_Raid_01
+│   ├── ScriptableObjects/     # Weapons/, Projectiles/, FirePatterns/, StatusEffects/, Enemies/, Waves/, UI/
+│   ├── Scripts/
+│   │   ├── Core/              # RaidGameManager, HealthComponent, IDamageable, DamageInfo, SaveSystem
+│   │   ├── Player/            # PlayerMovement, PlayerAim, PlayerDash, PlayerInputHandler, TopDownCameraController
+│   │   ├── Combat/            # Weapons/, Projectiles/, StatusEffects/, Dummy/
+│   │   ├── Enemies/           # EnemyController, EnemyPool, Attacks/, Waves/, Boss/
+│   │   ├── Hub/               # TrainInteractable, WeaponUpgradeNPC
+│   │   └── UI/                # CombatHUDController, CrosshairUI, RaidOverlayMenuController, UIStringTableSO
+│   └── Settings/              # URP Pipeline Assets & Volume Profiles
+└── ThirdParty/                # TextMesh Pro, Asset Store, Models ngoài (Tripo Pro), Plugins
+```
+
+### Cấu trúc Hierarchy chuẩn trong Scene
+Mọi Scene gameplay tổ chức theo 5 root container ở `(0,0,0)` scale `(1,1,1)`:
+```text
+--- MANAGERS ---          # RaidGameManager, WaveSpawner, Pools/ (ProjectilePool, EnemyPool)
+--- CAMERA & LIGHTING --- # Main Camera, Directional Light, Post-Process Volumes
+--- ENVIRONMENT ---       # Ground (NavMeshSurface), CoverWalls/, Props/
+--- ENTITIES ---          # Player, NPCs
+--- UI ---                # EventSystem (InputSystemUIInputModule), UI_CombatCanvas
 ```
 
 ---
