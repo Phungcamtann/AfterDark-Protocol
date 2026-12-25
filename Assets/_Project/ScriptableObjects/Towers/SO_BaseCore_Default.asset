@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ab3e3730b4b44b4abbec23c4387d704, type: 3}
+  m_Name: SO_BaseCore_Default
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Towers.BaseCoreDataSO
+  _baseName: COMMAND CORE
+  _maxHealth: 1000
+  _criticalHealthThreshold: 0.3
+  _playerRespawnDuration: 6
+  _respawnInvulnerabilityDuration: 1.5
+  _visionRadius: 30
+  _normalLightColor: {r: 0.76, g: 0.9, b: 0.96, a: 1}
+  _criticalLightColor: {r: 1, g: 0.22, b: 0.16, a: 1}
+  _normalLightIntensity: 300
+  _criticalLightIntensity: 200
+  _criticalPulseSpeed: 5.5
+  _hitFlashColor: {r: 1, g: 0.3, b: 0.25, a: 1}
+  _hitFlashDuration: 0.12
+  _damagedCameraShake: 0.18
+  _destroyedCameraShake: 0.7
+  _destroyedExplosionRadius: 6.5

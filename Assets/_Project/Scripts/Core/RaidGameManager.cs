@@ -1,6 +1,7 @@
 using System;
 using AfterDarkProtocol.Enemies.Waves;
 using AfterDarkProtocol.Player;
+using AfterDarkProtocol.Towers;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -23,6 +24,7 @@ namespace AfterDarkProtocol.Core
     public class RaidGameManager : MonoBehaviour
     {
         [Header("Scene References")]
+        [SerializeField] private BaseCore _baseCore;
         [SerializeField] private HealthComponent _playerHealth;
         [SerializeField] private PlayerInputHandler _playerInput;
         [SerializeField] private WaveSpawner _waveSpawner;
@@ -44,7 +46,11 @@ namespace AfterDarkProtocol.Core
 
         private void OnEnable()
         {
-            if (_playerHealth != null)
+            if (_baseCore != null && _baseCore.Health != null)
+            {
+                _baseCore.Health.OnDied += HandleBaseDestroyed;
+            }
+            else if (_playerHealth != null)
             {
                 _playerHealth.OnDied += HandlePlayerDied;
             }
@@ -58,6 +64,11 @@ namespace AfterDarkProtocol.Core
 
         private void OnDisable()
         {
+            if (_baseCore != null && _baseCore.Health != null)
+            {
+                _baseCore.Health.OnDied -= HandleBaseDestroyed;
+            }
+
             if (_playerHealth != null)
             {
                 _playerHealth.OnDied -= HandlePlayerDied;
@@ -138,6 +149,14 @@ namespace AfterDarkProtocol.Core
             OnRaidStateChanged?.Invoke(CurrentState);
         }
 
+        private void HandleBaseDestroyed()
+        {
+            if (CurrentState == RaidState.Playing)
+            {
+                SetState(RaidState.GameOver);
+            }
+        }
+
         private void HandlePlayerDied()
         {
             if (CurrentState == RaidState.Playing)
@@ -162,6 +181,11 @@ namespace AfterDarkProtocol.Core
 
         private void ResolveDependencies()
         {
+            if (_baseCore == null)
+            {
+                _baseCore = FindAnyObjectByType<BaseCore>();
+            }
+
             if (_playerInput == null)
             {
                 _playerInput = FindAnyObjectByType<PlayerInputHandler>();

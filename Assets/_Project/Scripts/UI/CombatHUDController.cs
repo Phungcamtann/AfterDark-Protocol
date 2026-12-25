@@ -4,6 +4,7 @@ using AfterDarkProtocol.Core;
 using AfterDarkProtocol.Enemies.Boss;
 using AfterDarkProtocol.Enemies.Waves;
 using AfterDarkProtocol.Player;
+using AfterDarkProtocol.Towers;
 using TMPro;
 using UnityEngine;
 
@@ -18,12 +19,26 @@ namespace AfterDarkProtocol.UI
     {
         [Header("Data & Scene References")]
         [SerializeField] private UIStringTableSO _strings;
+        [SerializeField] private BaseCore _baseCore;
         [SerializeField] private HealthComponent _playerHealth;
+        [SerializeField] private PlayerSandboxRespawn _playerRespawn;
         [SerializeField] private StatusEffectHandler _playerStatusEffects;
         [SerializeField] private PlayerDash _playerDash;
         [SerializeField] private PlayerFlashlight _playerFlashlight;
         [SerializeField] private WeaponController _weaponController;
         [SerializeField] private WaveSpawner _waveSpawner;
+
+        [Header("Top-Left: Base Core Status")]
+        [SerializeField] private GameObject _baseCorePanelRoot;
+        [SerializeField] private TMP_Text _baseCoreLabelText;
+        [SerializeField] private TMP_Text _baseCoreValueText;
+        [SerializeField] private UnityEngine.UI.Image _baseCoreHealthFill;
+        [SerializeField] private TMP_Text _baseCoreWarningText;
+
+        [Header("Center: Player Respawn Countdown")]
+        [SerializeField] private GameObject _respawnBannerRoot;
+        [SerializeField] private TMP_Text _respawnCountdownText;
+        [SerializeField] private UnityEngine.UI.Image _respawnProgressFill;
 
         [Header("Bottom-Left: Player Status")]
         [SerializeField] private UnityEngine.UI.Image _healthFill;
@@ -62,6 +77,7 @@ namespace AfterDarkProtocol.UI
 
         private BossController _trackedBoss;
         private float _damageVignetteAlpha;
+        private float _baseWarningTimer;
         private float _bannerTimer;
         private float _bannerDuration = 2.2f;
 
@@ -72,6 +88,24 @@ namespace AfterDarkProtocol.UI
 
         private void OnEnable()
         {
+            if (_baseCore != null)
+            {
+                if (_baseCore.Health != null)
+                {
+                    _baseCore.Health.OnHealthChanged += HandleBaseHealthChanged;
+                }
+
+                _baseCore.OnBaseDamaged += HandleBaseDamaged;
+                _baseCore.OnBaseCriticalStateChanged += HandleBaseCriticalChanged;
+            }
+
+            if (_playerRespawn != null)
+            {
+                _playerRespawn.OnRespawnStarted += HandlePlayerRespawnStarted;
+                _playerRespawn.OnRespawnProgressChanged += HandlePlayerRespawnProgress;
+                _playerRespawn.OnRespawnCompleted += HandlePlayerRespawnCompleted;
+            }
+
             if (_playerHealth != null)
             {
                 _playerHealth.OnHealthChanged += HandlePlayerHealthChanged;
@@ -114,6 +148,24 @@ namespace AfterDarkProtocol.UI
 
         private void OnDisable()
         {
+            if (_baseCore != null)
+            {
+                if (_baseCore.Health != null)
+                {
+                    _baseCore.Health.OnHealthChanged -= HandleBaseHealthChanged;
+                }
+
+                _baseCore.OnBaseDamaged -= HandleBaseDamaged;
+                _baseCore.OnBaseCriticalStateChanged -= HandleBaseCriticalChanged;
+            }
+
+            if (_playerRespawn != null)
+            {
+                _playerRespawn.OnRespawnStarted -= HandlePlayerRespawnStarted;
+                _playerRespawn.OnRespawnProgressChanged -= HandlePlayerRespawnProgress;
+                _playerRespawn.OnRespawnCompleted -= HandlePlayerRespawnCompleted;
+            }
+
             if (_playerHealth != null)
             {
                 _playerHealth.OnHealthChanged -= HandlePlayerHealthChanged;
@@ -166,6 +218,7 @@ namespace AfterDarkProtocol.UI
         {
             UpdateReloadProgress();
             UpdateDamageVignette();
+            UpdateBaseWarning();
             UpdateWaveBanner();
         }
 
@@ -227,6 +280,13 @@ namespace AfterDarkProtocol.UI
                 _healthLabelText.text = _strings != null ? _strings.HealthLabel : "HP";
             }
 
+            if (_baseCoreLabelText != null)
+            {
+                _baseCoreLabelText.text = _baseCore != null && _baseCore.Data != null
+                    ? _baseCore.Data.BaseName.ToUpperInvariant()
+                    : (_strings != null ? _strings.BaseCoreLabel : "BASE CORE");
+            }
+
             if (_reloadingLabelText != null)
             {
                 _reloadingLabelText.text = _strings != null ? _strings.ReloadingLabel : "RELOADING";
@@ -235,6 +295,26 @@ namespace AfterDarkProtocol.UI
 
         private void SyncInitialState()
         {
+            if (_baseCorePanelRoot != null)
+            {
+                _baseCorePanelRoot.SetActive(_baseCore != null);
+            }
+
+            if (_baseCore != null && _baseCore.Health != null)
+            {
+                HandleBaseHealthChanged(_baseCore.Health.CurrentHealth, _baseCore.Health.MaxHealth);
+            }
+
+            if (_baseCoreWarningText != null)
+            {
+                _baseCoreWarningText.gameObject.SetActive(false);
+            }
+
+            if (_respawnBannerRoot != null)
+            {
+                _respawnBannerRoot.SetActive(false);
+            }
+
             if (_playerHealth != null)
             {
                 HandlePlayerHealthChanged(_playerHealth.CurrentHealth, _playerHealth.MaxHealth);
@@ -276,6 +356,106 @@ namespace AfterDarkProtocol.UI
             }
 
             ApplyDamageVignetteAlpha(0f);
+        }
+
+        private void HandleBaseHealthChanged(float current, float max)
+        {
+            float normalized = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+
+            if (_baseCoreHealthFill != null)
+            {
+                _baseCoreHealthFill.fillAmount = normalized;
+                _baseCoreHealthFill.color = normalized > 0.55f
+                    ? UIThemePalette.AccentCyan
+                    : (normalized > 0.30f ? UIThemePalette.HealthMid : UIThemePalette.HealthLow);
+            }
+
+            if (_baseCoreValueText != null)
+            {
+                _baseCoreValueText.text = $"{Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";
+            }
+        }
+
+        private void HandleBaseDamaged(DamageInfo _)
+        {
+            if (_baseCoreWarningText == null)
+            {
+                return;
+            }
+
+            _baseWarningTimer = 2.0f;
+            bool isCritical = _baseCore != null && _baseCore.IsCritical;
+            _baseCoreWarningText.text = isCritical
+                ? (_strings != null ? _strings.BaseCriticalLabel : "CRITICAL: CORE INTEGRITY LOW")
+                : (_strings != null ? _strings.BaseUnderAttackLabel : "BASE CORE UNDER ATTACK!");
+            _baseCoreWarningText.color = isCritical ? UIThemePalette.TextDanger : UIThemePalette.AccentAmber;
+            _baseCoreWarningText.gameObject.SetActive(true);
+        }
+
+        private void HandleBaseCriticalChanged(bool isCritical)
+        {
+            if (_baseCoreWarningText == null)
+            {
+                return;
+            }
+
+            if (isCritical)
+            {
+                _baseCoreWarningText.text = _strings != null ? _strings.BaseCriticalLabel : "CRITICAL: CORE INTEGRITY LOW";
+                _baseCoreWarningText.color = UIThemePalette.TextDanger;
+                _baseCoreWarningText.gameObject.SetActive(true);
+            }
+            else if (_baseWarningTimer <= 0f)
+            {
+                _baseCoreWarningText.gameObject.SetActive(false);
+            }
+        }
+
+        private void HandlePlayerRespawnStarted(float duration)
+        {
+            if (_respawnBannerRoot != null)
+            {
+                _respawnBannerRoot.SetActive(true);
+            }
+
+            HandlePlayerRespawnProgress(duration, duration);
+        }
+
+        private void HandlePlayerRespawnProgress(float remaining, float duration)
+        {
+            if (_respawnCountdownText != null)
+            {
+                string fmt = _strings != null ? _strings.PlayerRespawningFormat : "SYSTEM REBOOT — RESPAWNING IN {0:F1}s";
+                _respawnCountdownText.text = string.Format(fmt, remaining);
+            }
+
+            if (_respawnProgressFill != null)
+            {
+                float progress = duration > 0f ? 1f - Mathf.Clamp01(remaining / duration) : 1f;
+                _respawnProgressFill.fillAmount = progress;
+            }
+        }
+
+        private void HandlePlayerRespawnCompleted()
+        {
+            if (_respawnBannerRoot != null)
+            {
+                _respawnBannerRoot.SetActive(false);
+            }
+        }
+
+        private void UpdateBaseWarning()
+        {
+            if (_baseWarningTimer <= 0f || _baseCoreWarningText == null)
+            {
+                return;
+            }
+
+            _baseWarningTimer -= Time.unscaledDeltaTime;
+            if (_baseWarningTimer <= 0f && (_baseCore == null || !_baseCore.IsCritical))
+            {
+                _baseCoreWarningText.gameObject.SetActive(false);
+            }
         }
 
         private void HandlePlayerHealthChanged(float current, float max)
@@ -602,9 +782,19 @@ namespace AfterDarkProtocol.UI
 
         private void ResolveDependencies()
         {
+            if (_baseCore == null)
+            {
+                _baseCore = FindAnyObjectByType<BaseCore>();
+            }
+
             if (_weaponController == null)
             {
                 _weaponController = FindAnyObjectByType<WeaponController>();
+            }
+
+            if (_playerRespawn == null && _weaponController != null)
+            {
+                _playerRespawn = _weaponController.GetComponent<PlayerSandboxRespawn>();
             }
 
             if (_playerDash == null)

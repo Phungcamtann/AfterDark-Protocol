@@ -1,13 +1,16 @@
+using System;
 using AfterDarkProtocol.Combat.StatusEffects;
 using AfterDarkProtocol.Combat.Weapons;
 using AfterDarkProtocol.Core;
+using AfterDarkProtocol.Towers;
 using UnityEngine;
 
 namespace AfterDarkProtocol.Player
 {
     /// <summary>
-    /// Temporary sandbox death/respawn & hit-feedback handler for the Player.
-    /// Allows continuous combat testing until a dedicated UI/Game Over flow is added.
+    /// Handles player hit-flash, status tinting, and GDD V2 respawn rules: when the player dies
+    /// while the <see cref="BaseCore"/> is still standing, the player respawns at the Base Core
+    /// after the configured countdown (default 6 seconds) with brief spawn invulnerability.
     /// </summary>
     [RequireComponent(typeof(HealthComponent))]
     public class PlayerSandboxRespawn : MonoBehaviour
@@ -16,8 +19,10 @@ namespace AfterDarkProtocol.Player
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         [Header("Respawn Settings")]
-        [SerializeField] private bool _autoRespawnEnabled = false;
-        [SerializeField, Min(0.2f)] private float _respawnDelay = 2f;
+        [SerializeField] private bool _respawnAtBaseEnabled = true;
+        [SerializeField, Min(0.5f)] private float _fallbackRespawnDelay = 6.0f;
+        [SerializeField, Min(0f)] private float _fallbackInvulnerabilityDuration = 1.5f;
+        [SerializeField] private BaseCore _baseCore;
 
         [Header("Damage Feedback")]
         [SerializeField] private Color _hitFlashColor = new Color(1f, 0.25f, 0.25f, 1f);
@@ -28,15 +33,27 @@ namespace AfterDarkProtocol.Player
         private CharacterController _characterController;
         private PlayerMovement _movement;
         private PlayerDash _dash;
+        private PlayerFlashlight _flashlight;
         private WeaponController _weaponController;
         private Renderer[] _renderers;
         private MaterialPropertyBlock _propertyBlock;
 
-        private Vector3 _spawnPosition;
+        private Vector3 _initialSpawnPosition;
         private Color _defaultColor = Color.white;
         private float _hitFlashTimer;
         private float _respawnTimer;
+        private float _respawnDuration;
+        private float _invulnerabilityTimer;
         private bool _isRespawning;
+        private bool _wasFlashlightOnBeforeDeath = true;
+
+        public bool IsRespawning => _isRespawning;
+        public float RespawnRemaining => _respawnTimer;
+        public float RespawnDuration => _respawnDuration;
+
+        public event Action<float> OnRespawnStarted;
+        public event Action<float, float> OnRespawnProgressChanged;
+        public event Action OnRespawnCompleted;
 
         private void Awake()
         {
@@ -45,11 +62,17 @@ namespace AfterDarkProtocol.Player
             _characterController = GetComponent<CharacterController>();
             _movement = GetComponent<PlayerMovement>();
             _dash = GetComponent<PlayerDash>();
+            _flashlight = GetComponent<PlayerFlashlight>();
             _weaponController = GetComponent<WeaponController>();
             _renderers = GetComponentsInChildren<Renderer>();
             _propertyBlock = new MaterialPropertyBlock();
 
-            _spawnPosition = transform.position;
+            if (_baseCore == null)
+            {
+                _baseCore = FindAnyObjectByType<BaseCore>();
+            }
+
+            _initialSpawnPosition = transform.position;
             if (_renderers.Length > 0 && _renderers[0].sharedMaterial != null)
             {
                 Material mat = _renderers[0].sharedMaterial;
@@ -68,6 +91,11 @@ namespace AfterDarkProtocol.Player
                 _statusEffects.OnEffectApplied += HandleStatusChanged;
                 _statusEffects.OnEffectRemoved += HandleStatusChanged;
             }
+
+            if (_baseCore != null)
+            {
+                _baseCore.OnBaseDestroyed += HandleBaseDestroyed;
+            }
         }
 
         private void OnDisable()
@@ -80,13 +108,29 @@ namespace AfterDarkProtocol.Player
                 _statusEffects.OnEffectApplied -= HandleStatusChanged;
                 _statusEffects.OnEffectRemoved -= HandleStatusChanged;
             }
+
+            if (_baseCore != null)
+            {
+                _baseCore.OnBaseDestroyed -= HandleBaseDestroyed;
+            }
         }
 
         private void Update()
         {
+            if (_invulnerabilityTimer > 0f)
+            {
+                _invulnerabilityTimer -= Time.deltaTime;
+                if (_invulnerabilityTimer <= 0f)
+                {
+                    _health.IsInvulnerable = false;
+                }
+            }
+
             if (_isRespawning)
             {
-                _respawnTimer -= Time.deltaTime;
+                _respawnTimer = Mathf.Max(0f, _respawnTimer - Time.deltaTime);
+                OnRespawnProgressChanged?.Invoke(_respawnTimer, _respawnDuration);
+
                 if (_respawnTimer <= 0f)
                 {
                     CompleteRespawn();
@@ -121,14 +165,40 @@ namespace AfterDarkProtocol.Player
             _hitFlashTimer = 0f;
             SetGameplayEnabled(false);
 
-            if (!_autoRespawnEnabled)
+            if (_flashlight != null)
+            {
+                _wasFlashlightOnBeforeDeath = _flashlight.IsOn;
+                _flashlight.SetEnabled(false);
+            }
+
+            // Only respawn if enabled AND the BaseCore is still alive (or no BaseCore exists in legacy test scenes).
+            bool canRespawn = _respawnAtBaseEnabled && (_baseCore == null || _baseCore.IsAlive);
+            if (!canRespawn)
             {
                 return;
             }
 
+            if (_isRespawning)
+            {
+                return;
+            }
+
+            _respawnDuration = _baseCore != null ? _baseCore.PlayerRespawnDuration : _fallbackRespawnDelay;
+            _respawnTimer = _respawnDuration;
             _isRespawning = true;
-            _respawnTimer = _respawnDelay;
             SetRenderersVisible(false);
+
+            OnRespawnStarted?.Invoke(_respawnDuration);
+            OnRespawnProgressChanged?.Invoke(_respawnTimer, _respawnDuration);
+        }
+
+        private void HandleBaseDestroyed()
+        {
+            if (_isRespawning)
+            {
+                _isRespawning = false;
+                _respawnTimer = 0f;
+            }
         }
 
         private void HandleStatusChanged(StatusEffectInstance _)
@@ -143,15 +213,22 @@ namespace AfterDarkProtocol.Player
         {
             _isRespawning = false;
 
+            if (_baseCore != null && !_baseCore.IsAlive)
+            {
+                return;
+            }
+
+            Vector3 targetPos = _baseCore != null ? _baseCore.GetPlayerRespawnPosition() : _initialSpawnPosition;
+
             if (_characterController != null)
             {
                 _characterController.enabled = false;
-                transform.position = _spawnPosition;
+                transform.position = targetPos;
                 _characterController.enabled = true;
             }
             else
             {
-                transform.position = _spawnPosition;
+                transform.position = targetPos;
             }
 
             if (_statusEffects != null)
@@ -160,9 +237,24 @@ namespace AfterDarkProtocol.Player
             }
 
             _health.ResetHealth();
+
+            float invuln = _baseCore != null ? _baseCore.RespawnInvulnerabilityDuration : _fallbackInvulnerabilityDuration;
+            if (invuln > 0f)
+            {
+                _health.IsInvulnerable = true;
+                _invulnerabilityTimer = invuln;
+            }
+
             SetRenderersVisible(true);
             SetGameplayEnabled(true);
             ApplyColor(_defaultColor);
+
+            if (_flashlight != null && _wasFlashlightOnBeforeDeath)
+            {
+                _flashlight.SetEnabled(true);
+            }
+
+            OnRespawnCompleted?.Invoke();
         }
 
         private void SetGameplayEnabled(bool enabledState)
@@ -176,7 +268,10 @@ namespace AfterDarkProtocol.Player
         {
             for (int i = 0; i < _renderers.Length; i++)
             {
-                _renderers[i].enabled = visible;
+                if (_renderers[i] != null)
+                {
+                    _renderers[i].enabled = visible;
+                }
             }
         }
 
@@ -194,6 +289,11 @@ namespace AfterDarkProtocol.Player
         {
             for (int i = 0; i < _renderers.Length; i++)
             {
+                if (_renderers[i] == null)
+                {
+                    continue;
+                }
+
                 _renderers[i].GetPropertyBlock(_propertyBlock);
                 _propertyBlock.SetColor(BaseColorId, color);
                 _propertyBlock.SetColor(ColorId, color);

@@ -15,7 +15,13 @@ MonoBehaviour:
   _healthLabel: HP
   _dashReadyLabel: DASH READY
   _dashCooldownFormat: DASH {0:F1}s
+  _flashlightOnLabel: 'FLASHLIGHT [F]: ON'
+  _flashlightOffLabel: 'FLASHLIGHT [F]: OFF'
   _reloadingLabel: RELOADING
+  _baseCoreLabel: BASE CORE
+  _baseUnderAttackLabel: BASE CORE UNDER ATTACK!
+  _baseCriticalLabel: 'CRITICAL: CORE INTEGRITY LOW'
+  _playerRespawningFormat: "SYSTEM REBOOT \u2014 RESPAWNING IN {0:F1}s"
   _waveFormat: WAVE {0} / {1}
   _hostilesFormat: 'HOSTILES: {0}'
   _waveIncomingFormat: WAVE {0} INCOMING...
@@ -27,7 +33,7 @@ MonoBehaviour:
   _resumeButton: RESUME
   _restartButton: RESTART
   _gameOverTitle: MISSION FAILED
-  _gameOverSubtitle: SIGNAL LOST IN THE DARK
+  _gameOverSubtitle: "BASE CORE DESTROYED \u2014 SECTOR LOST"
   _retryButton: RETRY
   _victoryTitle: RAID CLEARED
   _victorySubtitle: "SECTOR SECURED \u2014 READY FOR EXTRACTION"

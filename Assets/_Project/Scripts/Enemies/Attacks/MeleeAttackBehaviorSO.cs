@@ -24,7 +24,8 @@ namespace AfterDarkProtocol.Enemies.Attacks
                 return false;
             }
 
-            Vector3 toTarget = context.Target.position - context.EnemyTransform.position;
+            Vector3 targetPoint = context.TargetPoint;
+            Vector3 toTarget = targetPoint - context.EnemyTransform.position;
             toTarget.y = 0f;
 
             float maxReach = context.Data.AttackRange + _reachTolerance;
@@ -43,7 +44,7 @@ namespace AfterDarkProtocol.Enemies.Attacks
             DamageInfo damageInfo = new DamageInfo(
                 amount: context.Data.AttackDamage,
                 damageType: context.Data.DamageType,
-                hitPoint: context.Target.position,
+                hitPoint: targetPoint,
                 hitNormal: hitNormal,
                 knockbackForce: _knockbackForce,
                 source: context.EnemyObject,

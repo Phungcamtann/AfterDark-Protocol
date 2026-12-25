@@ -23,7 +23,7 @@ namespace AfterDarkProtocol.Enemies.Attacks
                 return false;
             }
 
-            Vector3 toTarget = context.Target.position - context.AttackOrigin;
+            Vector3 toTarget = context.TargetPoint - context.AttackOrigin;
             toTarget.y = 0f;
             if (toTarget.sqrMagnitude < 0.0001f)
             {
