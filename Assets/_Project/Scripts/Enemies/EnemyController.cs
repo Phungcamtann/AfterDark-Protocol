@@ -27,7 +27,13 @@ namespace AfterDarkProtocol.Enemies
         [SerializeField, Range(1f, 1.5f)] private float _attackExitHysteresis = 1.15f;
         [SerializeField, Min(0.2f)] private float _flankStoppingDistance = 0.5f;
 
+        [Header("Tower Breaching (Phase C)")]
+        [SerializeField, Min(1.1f)] private float _detourRatioThreshold = 1.65f;
+        [SerializeField, Min(4f)] private float _detourExtraMeters = 14f;
+        [SerializeField, Min(1f)] private float _turretProvokeRange = 9f;
+
         private readonly RaycastHit[] _losHitBuffer = new RaycastHit[16];
+        private NavMeshPath _reusablePath;
 
         private NavMeshAgent _agent;
         private HealthComponent _health;
@@ -40,6 +46,7 @@ namespace AfterDarkProtocol.Enemies
         private Transform _playerTarget;
         private IDamageable _playerDamageable;
         private BaseCore _baseCore;
+        private TowerBase _towerTarget;
         private ProjectilePool _projectilePool;
         private TopDownCameraController _cameraController;
 
@@ -77,6 +84,7 @@ namespace AfterDarkProtocol.Enemies
             _health = GetComponent<HealthComponent>();
             _statusEffects = GetComponent<StatusEffectHandler>();
             _colliders = GetComponentsInChildren<Collider>();
+            _reusablePath = new NavMeshPath();
 
             ApplyDataSettings();
         }
@@ -151,6 +159,7 @@ namespace AfterDarkProtocol.Enemies
             }
 
             _provokedByPlayerUntil = 0f;
+            _towerTarget = null;
             _targetEvalTimer = 0f;
             SelectBestTarget();
 
@@ -357,7 +366,7 @@ namespace AfterDarkProtocol.Enemies
             {
                 _repathTimer = _repathInterval;
                 _agent.isStopped = false;
-                _agent.SetDestination(targetPoint);
+                _agent.SetDestination(ResolveNavMeshDestination(targetPoint));
             }
         }
 
@@ -441,7 +450,21 @@ namespace AfterDarkProtocol.Enemies
                 if (attacker != null && _playerTarget != null && attacker.IsChildOf(_playerTarget))
                 {
                     _provokedByPlayerUntil = Time.time + 5.0f;
+                    _towerTarget = null;
                     SetActiveTarget(_playerTarget);
+                }
+                else if (attacker != null)
+                {
+                    TowerBase attackingTower = attacker.GetComponentInParent<TowerBase>();
+                    if (attackingTower != null && attackingTower.IsAlive)
+                    {
+                        Vector3 closest = attackingTower.GetClosestPoint(transform.position);
+                        if (GetHorizontalSqrDistance(closest) <= _turretProvokeRange * _turretProvokeRange)
+                        {
+                            _towerTarget = attackingTower;
+                            SetActiveTarget(attackingTower.transform);
+                        }
+                    }
                 }
 
                 if (CurrentState == EnemyState.Idle)
@@ -657,6 +680,15 @@ namespace AfterDarkProtocol.Enemies
                 && _baseCore.gameObject.activeInHierarchy
                 && _baseCore.IsAlive;
 
+            if (_towerTarget != null && (!_towerTarget.IsAlive || !_towerTarget.gameObject.activeInHierarchy))
+            {
+                _towerTarget = null;
+            }
+
+            // 1. Determine desired primary objective (Player when close/provoked, otherwise BaseCore).
+            Transform primaryObjective = null;
+            Vector3 primaryObjectivePoint = transform.position;
+
             if (baseAlive)
             {
                 if (playerAlive)
@@ -667,19 +699,128 @@ namespace AfterDarkProtocol.Enemies
 
                     if (provoked || playerSqrDist <= aggroRange * aggroRange)
                     {
-                        SetActiveTarget(_playerTarget);
-                        return;
+                        primaryObjective = _playerTarget;
+                        primaryObjectivePoint = _playerTarget.position;
                     }
                 }
 
-                SetActiveTarget(_baseCore.transform);
+                if (primaryObjective == null)
+                {
+                    primaryObjective = _baseCore.transform;
+                    primaryObjectivePoint = _baseCore.GetClosestPoint(transform.position);
+                }
+            }
+            else if (playerAlive)
+            {
+                primaryObjective = _playerTarget;
+                primaryObjectivePoint = _playerTarget.position;
+            }
+
+            if (primaryObjective == null)
+            {
                 return;
             }
 
-            if (playerAlive)
+            // 2. If already retaliating against a close turret/barricade (and not provoked by player), keep attacking until destroyed.
+            if (_towerTarget != null && Time.time >= _provokedByPlayerUntil)
             {
-                SetActiveTarget(_playerTarget);
+                // Still verify whether a breach opened up for the primary objective (only release if direct path is now clean & short).
+                if (!ShouldBreachTowerForObjective(primaryObjectivePoint, out _))
+                {
+                    // Keep targeting a turret that is right next to us; release distant barricades once another breach opens.
+                    float sqrToTower = GetHorizontalSqrDistance(_towerTarget.GetClosestPoint(transform.position));
+                    if (sqrToTower > (_data.AttackRange + 1.5f) * (_data.AttackRange + 1.5f))
+                    {
+                        _towerTarget = null;
+                    }
+                    else
+                    {
+                        SetActiveTarget(_towerTarget.transform);
+                        return;
+                    }
+                }
+                else
+                {
+                    SetActiveTarget(_towerTarget.transform);
+                    return;
+                }
             }
+
+            // 3. Evaluate NavMesh path to primary objective for PathPartial or excessive detour caused by player towers.
+            if (TowerBase.ActiveTowers.Count > 0 && ShouldBreachTowerForObjective(primaryObjectivePoint, out TowerBase blockingTower))
+            {
+                _towerTarget = blockingTower;
+                SetActiveTarget(blockingTower.transform);
+                return;
+            }
+
+            _towerTarget = null;
+            SetActiveTarget(primaryObjective);
+        }
+
+        private bool ShouldBreachTowerForObjective(Vector3 objectivePoint, out TowerBase blockingTower)
+        {
+            blockingTower = null;
+
+            if (_agent == null || !_agent.enabled || !_agent.isOnNavMesh || _reusablePath == null)
+            {
+                return false;
+            }
+
+            Vector3 navDest = ResolveNavMeshDestination(objectivePoint);
+            bool calculated = NavMesh.CalculatePath(transform.position, navDest, NavMesh.AllAreas, _reusablePath);
+
+            Vector3 blockedCorner = transform.position;
+            if (_reusablePath.corners != null && _reusablePath.corners.Length > 0)
+            {
+                blockedCorner = _reusablePath.corners[_reusablePath.corners.Length - 1];
+            }
+
+            if (!calculated || _reusablePath.status != NavMeshPathStatus.PathComplete)
+            {
+                blockingTower = TowerBase.FindBestBlockingTower(transform.position, objectivePoint, blockedCorner, isPathBlocked: true);
+                return blockingTower != null;
+            }
+
+            // Type B hybrid rule: if player sealed a gate forcing a huge detour around the map, breach the blocking tower instead.
+            float straightDist = Mathf.Sqrt(GetHorizontalSqrDistance(objectivePoint));
+            float pathLength = CalculatePathLength(_reusablePath);
+            float extraMeters = pathLength - straightDist;
+
+            if (straightDist > 3f && pathLength > straightDist * _detourRatioThreshold && extraMeters > _detourExtraMeters)
+            {
+                blockingTower = TowerBase.FindBestBlockingTower(transform.position, objectivePoint, blockedCorner, isPathBlocked: false);
+                return blockingTower != null;
+            }
+
+            return false;
+        }
+
+        private Vector3 ResolveNavMeshDestination(Vector3 desiredPoint)
+        {
+            if (NavMesh.SamplePosition(desiredPoint, out NavMeshHit hit, 2.8f, NavMesh.AllAreas))
+            {
+                return hit.position;
+            }
+
+            return desiredPoint;
+        }
+
+        private static float CalculatePathLength(NavMeshPath path)
+        {
+            Vector3[] corners = path.corners;
+            if (corners == null || corners.Length < 2)
+            {
+                return 0f;
+            }
+
+            float length = 0f;
+            for (int i = 1; i < corners.Length; i++)
+            {
+                length += Vector3.Distance(corners[i - 1], corners[i]);
+            }
+
+            return length;
         }
 
         private void SetActiveTarget(Transform newTarget)
