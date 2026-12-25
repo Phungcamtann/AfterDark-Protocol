@@ -25,6 +25,7 @@ namespace AfterDarkProtocol.Core
     {
         [Header("Scene References")]
         [SerializeField] private BaseCore _baseCore;
+        [SerializeField] private TowerPlacementSystem _placementSystem;
         [SerializeField] private HealthComponent _playerHealth;
         [SerializeField] private PlayerInputHandler _playerInput;
         [SerializeField] private WaveSpawner _waveSpawner;
@@ -100,6 +101,11 @@ namespace AfterDarkProtocol.Core
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                if (CurrentState == RaidState.Playing && _placementSystem != null && _placementSystem.TryConsumeCancelInput())
+                {
+                    return;
+                }
+
                 if (CurrentState == RaidState.Playing || CurrentState == RaidState.Paused)
                 {
                     TogglePause();
@@ -184,6 +190,11 @@ namespace AfterDarkProtocol.Core
             if (_baseCore == null)
             {
                 _baseCore = FindAnyObjectByType<BaseCore>();
+            }
+
+            if (_placementSystem == null)
+            {
+                _placementSystem = FindAnyObjectByType<TowerPlacementSystem>();
             }
 
             if (_playerInput == null)

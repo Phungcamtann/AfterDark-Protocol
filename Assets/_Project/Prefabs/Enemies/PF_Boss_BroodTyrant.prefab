@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 8995150400708020070}
   - component: {fileID: 9089556584096700441}
   - component: {fileID: 6154443343689844065}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -104,7 +104,7 @@ GameObject:
   - component: {fileID: 6682477494004557895}
   - component: {fileID: 1137862250715472159}
   - component: {fileID: 166870912030029096}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: PF_Boss_BroodTyrant
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -227,7 +227,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8068200804382660064}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: AttackOrigin
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -260,7 +260,7 @@ GameObject:
   - component: {fileID: 7934003410488550207}
   - component: {fileID: 2837791329130154388}
   - component: {fileID: 45259012782076005}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Shoulders
   m_TagString: Untagged
   m_Icon: {fileID: 0}

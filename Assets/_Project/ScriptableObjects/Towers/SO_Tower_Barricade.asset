@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8f697937f84108478c5bf5a37935b6c, type: 3}
+  m_Name: SO_Tower_Barricade
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Towers.TowerDataSO
+  _towerName: Steel Barricade
+  _towerType: 2
+  _hotkeyLabel: 3
+  _buildCost: 60
+  _sellRefundRatio: 0.7
+  _repairCostPer100Hp: 20
+  _prefab: {fileID: 7734072153410809142, guid: 42904174bf8789d42b1c4f8f0efe899e, type: 3}
+  _footprintSize: {x: 3, y: 2, z: 1.4}
+  _allowRotation: 1
+  _maxHealth: 450
+  _visionRadius: 4
+  _lightColor: {r: 0.95, g: 0.55, b: 0.2, a: 1}
+  _lightIntensity: 10
+  _attackRange: 0
+  _fireRate: 0.1
+  _damage: 0
+  _turnSpeed: 30
+  _projectileData: {fileID: 0}
+  _thornsReflectDamage: 0
+  _hitFlashColor: {r: 1, g: 0.35, b: 0.28, a: 1}
+  _hitFlashDuration: 0.1
