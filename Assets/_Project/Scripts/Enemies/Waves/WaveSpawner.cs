@@ -23,7 +23,7 @@ namespace AfterDarkProtocol.Enemies.Waves
 
         [Header("Wave Configuration")]
         [SerializeField] private List<WaveDataSO> _waves = new List<WaveDataSO>();
-        [SerializeField] private bool _autoStartOnPlay = true;
+        [SerializeField] private bool _autoStartOnPlay = false;
         [SerializeField] private bool _prewarmPoolsOnStart = true;
         [SerializeField, Min(0)] private int _prewarmPerPrefabCap = 20;
 
@@ -51,8 +51,12 @@ namespace AfterDarkProtocol.Enemies.Waves
 
         public WaveSpawnerState State { get; private set; } = WaveSpawnerState.Idle;
         public int CurrentWaveNumber => _currentWaveIndex + 1;
+        public int NextWaveNumber => Mathf.Min(TotalWaves, _currentWaveIndex + 2);
         public int TotalWaves => _waves != null ? _waves.Count : 0;
+        public bool HasMoreWaves => _waves != null && (_currentWaveIndex + 1) < _waves.Count;
+        public WaveDataSO CurrentWaveData => _currentWave;
         public int AliveRegularEnemyCount => _aliveEnemies.Count;
+        public IReadOnlyCollection<EnemyController> AliveEnemies => _aliveEnemies;
         public int TotalAliveCount => _aliveEnemies.Count + (_activeBoss != null ? 1 : 0);
         public int RemainingToSpawn => _remainingRegularToSpawn + (_bossPendingSpawn ? 1 : 0);
         public BossController ActiveBoss => _activeBoss;
@@ -113,6 +117,45 @@ namespace AfterDarkProtocol.Enemies.Waves
             ResolveDependencies();
             _currentWaveIndex = -1;
             AdvanceToNextWave();
+        }
+
+        /// <summary>
+        /// Loads and starts a full multi-wave sequence for a single Night (called by DayNightCycleManager).
+        /// Runs every wave in order (with breather delays between waves) and fires <see cref="OnAllWavesCleared"/>
+        /// only after the final wave and boss of that night are defeated.
+        /// </summary>
+        public bool StartWaveSequence(IReadOnlyList<WaveDataSO> nightWaves)
+        {
+            if (nightWaves == null || nightWaves.Count == 0)
+            {
+                Debug.LogWarning($"[{nameof(WaveSpawner)}] Cannot start empty night wave sequence.", this);
+                return false;
+            }
+
+            if (State != WaveSpawnerState.Idle && State != WaveSpawnerState.Completed)
+            {
+                return false;
+            }
+
+            _waves.Clear();
+            for (int i = 0; i < nightWaves.Count; i++)
+            {
+                if (nightWaves[i] != null)
+                {
+                    _waves.Add(nightWaves[i]);
+                }
+            }
+
+            if (_waves.Count == 0)
+            {
+                return false;
+            }
+
+            ResolveDependencies();
+            PrewarmWavePools();
+            _currentWaveIndex = -1;
+            AdvanceToNextWave();
+            return true;
         }
 
         /// <summary>
@@ -371,7 +414,8 @@ namespace AfterDarkProtocol.Enemies.Waves
         {
             if (_aliveEnemies.Count == 0 && _activeBoss == null && _remainingRegularToSpawn == 0 && !_bossPendingSpawn)
             {
-                OnWaveCleared?.Invoke(CurrentWaveNumber, TotalWaves);
+                int clearedWave = CurrentWaveNumber;
+                OnWaveCleared?.Invoke(clearedWave, TotalWaves);
                 AdvanceToNextWave();
             }
         }

@@ -1,5 +1,6 @@
 using System;
 using AfterDarkProtocol.Enemies.Waves;
+using AfterDarkProtocol.Environment;
 using AfterDarkProtocol.Player;
 using AfterDarkProtocol.Towers;
 using UnityEngine;
@@ -26,6 +27,7 @@ namespace AfterDarkProtocol.Core
         [Header("Scene References")]
         [SerializeField] private BaseCore _baseCore;
         [SerializeField] private TowerPlacementSystem _placementSystem;
+        [SerializeField] private DayNightCycleManager _dayNightCycle;
         [SerializeField] private HealthComponent _playerHealth;
         [SerializeField] private PlayerInputHandler _playerInput;
         [SerializeField] private WaveSpawner _waveSpawner;
@@ -56,9 +58,17 @@ namespace AfterDarkProtocol.Core
                 _playerHealth.OnDied += HandlePlayerDied;
             }
 
-            if (_waveSpawner != null)
+            if (_dayNightCycle != null)
+            {
+                _dayNightCycle.OnAllNightsCleared += HandleAllWavesCleared;
+            }
+            else if (_waveSpawner != null)
             {
                 _waveSpawner.OnAllWavesCleared += HandleAllWavesCleared;
+            }
+
+            if (_waveSpawner != null)
+            {
                 _waveSpawner.OnAnyEnemyKilled += HandleAnyEnemyKilled;
             }
         }
@@ -73,6 +83,11 @@ namespace AfterDarkProtocol.Core
             if (_playerHealth != null)
             {
                 _playerHealth.OnDied -= HandlePlayerDied;
+            }
+
+            if (_dayNightCycle != null)
+            {
+                _dayNightCycle.OnAllNightsCleared -= HandleAllWavesCleared;
             }
 
             if (_waveSpawner != null)
@@ -195,6 +210,11 @@ namespace AfterDarkProtocol.Core
             if (_placementSystem == null)
             {
                 _placementSystem = FindAnyObjectByType<TowerPlacementSystem>();
+            }
+
+            if (_dayNightCycle == null)
+            {
+                _dayNightCycle = FindAnyObjectByType<DayNightCycleManager>();
             }
 
             if (_playerInput == null)

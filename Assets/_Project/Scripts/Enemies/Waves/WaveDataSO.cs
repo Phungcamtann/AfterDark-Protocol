@@ -40,6 +40,7 @@ namespace AfterDarkProtocol.Enemies.Waves
         [SerializeField] private string _waveName = "Wave 1";
         [SerializeField, Min(0f)] private float _delayBeforeWave = 2.5f;
         [SerializeField, Min(1)] private int _maxConcurrentAlive = 35;
+        [SerializeField, Min(0)] private int _roundClearBonusScrap = 150;
 
         [Header("Horde Spawn Groups")]
         [SerializeField] private List<WaveSpawnGroup> _spawnGroups = new List<WaveSpawnGroup>();
@@ -51,6 +52,7 @@ namespace AfterDarkProtocol.Enemies.Waves
         public string WaveName => _waveName;
         public float DelayBeforeWave => _delayBeforeWave;
         public int MaxConcurrentAlive => _maxConcurrentAlive;
+        public int RoundClearBonusScrap => _roundClearBonusScrap;
         public IReadOnlyList<WaveSpawnGroup> SpawnGroups => _spawnGroups;
         public BossController BossPrefab => _bossPrefab;
         public float BossSpawnDelay => _bossSpawnDelay;

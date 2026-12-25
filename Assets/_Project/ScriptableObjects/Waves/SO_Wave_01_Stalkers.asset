@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: SO_Wave_01_Stalkers
   m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Enemies.Waves.WaveDataSO
   _waveName: 'Wave 1: Perimeter Breach'
-  _delayBeforeWave: 2
+  _delayBeforeWave: 2.5
   _maxConcurrentAlive: 30
+  _roundClearBonusScrap: 150
   _spawnGroups:
   - _enemyPrefab: {fileID: 3949860299289471625, guid: fd062056555d022479823ada57b3979e, type: 3}
     _count: 8
