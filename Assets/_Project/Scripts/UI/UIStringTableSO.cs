@@ -33,6 +33,12 @@ namespace AfterDarkProtocol.UI
         [SerializeField] private string _towerFullHpLabel = "FULL HP";
         [SerializeField] private string _towerSellFormat = "[V] SELL (+{0})";
 
+        [Header("Day / Night Cycle HUD")]
+        [SerializeField] private string _dayPrepHeaderFormat = "DAY {0} — PREPARATION";
+        [SerializeField] private string _dayPrepSubtitle = "BUILD DEFENSES — PRESS [G] WHEN READY";
+        [SerializeField] private string _startNightButtonFormat = "START NIGHT {0} [G]";
+        [SerializeField] private string _nightBonusBannerFormat = "NIGHT {0} SURVIVED!  +{1} SCRAP";
+
         [Header("Wave & Boss HUD")]
         [SerializeField] private string _waveFormat = "WAVE {0} / {1}";
         [SerializeField] private string _hostilesFormat = "HOSTILES: {0}";
@@ -80,6 +86,11 @@ namespace AfterDarkProtocol.UI
         public string TowerRepairFormat => _towerRepairFormat;
         public string TowerFullHpLabel => _towerFullHpLabel;
         public string TowerSellFormat => _towerSellFormat;
+
+        public string DayPrepHeaderFormat => _dayPrepHeaderFormat;
+        public string DayPrepSubtitle => _dayPrepSubtitle;
+        public string StartNightButtonFormat => _startNightButtonFormat;
+        public string NightBonusBannerFormat => _nightBonusBannerFormat;
 
         public string WaveFormat => _waveFormat;
         public string HostilesFormat => _hostilesFormat;

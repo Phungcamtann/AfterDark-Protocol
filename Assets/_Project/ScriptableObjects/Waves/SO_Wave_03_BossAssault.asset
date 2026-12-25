@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: SO_Wave_03_BossAssault
   m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Enemies.Waves.WaveDataSO
   _waveName: 'Wave 3: Brood Tyrant'
-  _delayBeforeWave: 3.5
+  _delayBeforeWave: 8
   _maxConcurrentAlive: 40
+  _roundClearBonusScrap: 350
   _spawnGroups:
   - _enemyPrefab: {fileID: 3949860299289471625, guid: fd062056555d022479823ada57b3979e, type: 3}
     _count: 8

@@ -3,6 +3,7 @@ using AfterDarkProtocol.Combat.Weapons;
 using AfterDarkProtocol.Core;
 using AfterDarkProtocol.Enemies.Boss;
 using AfterDarkProtocol.Enemies.Waves;
+using AfterDarkProtocol.Environment;
 using AfterDarkProtocol.Player;
 using AfterDarkProtocol.Towers;
 using TMPro;
@@ -22,6 +23,7 @@ namespace AfterDarkProtocol.UI
         [SerializeField] private BaseCore _baseCore;
         [SerializeField] private ResourceWallet _resourceWallet;
         [SerializeField] private TowerPlacementSystem _placementSystem;
+        [SerializeField] private DayNightCycleManager _dayNightCycle;
         [SerializeField] private HealthComponent _playerHealth;
         [SerializeField] private PlayerSandboxRespawn _playerRespawn;
         [SerializeField] private StatusEffectHandler _playerStatusEffects;
@@ -76,6 +78,9 @@ namespace AfterDarkProtocol.UI
         [Header("Top-Center: Wave & Boss")]
         [SerializeField] private TMP_Text _waveCounterText;
         [SerializeField] private TMP_Text _hostilesCounterText;
+        [SerializeField] private GameObject _startNightButtonRoot;
+        [SerializeField] private UnityEngine.UI.Button _startNightButton;
+        [SerializeField] private TMP_Text _startNightButtonText;
         [SerializeField] private CanvasGroup _waveBannerGroup;
         [SerializeField] private TMP_Text _waveBannerText;
         [SerializeField] private GameObject _bossBarRoot;
@@ -98,10 +103,20 @@ namespace AfterDarkProtocol.UI
         private void Awake()
         {
             ResolveDependencies();
+            if (_startNightButton != null)
+            {
+                _startNightButton.onClick.AddListener(() => _dayNightCycle?.StartNight());
+            }
         }
 
         private void OnEnable()
         {
+            if (_dayNightCycle != null)
+            {
+                _dayNightCycle.OnPhaseChanged += HandleDayNightPhaseChanged;
+                _dayNightCycle.OnNightBonusAwarded += HandleNightBonusAwarded;
+            }
+
             if (_resourceWallet != null)
             {
                 _resourceWallet.OnScrapChanged += HandleScrapChanged;
@@ -173,6 +188,12 @@ namespace AfterDarkProtocol.UI
 
         private void OnDisable()
         {
+            if (_dayNightCycle != null)
+            {
+                _dayNightCycle.OnPhaseChanged -= HandleDayNightPhaseChanged;
+                _dayNightCycle.OnNightBonusAwarded -= HandleNightBonusAwarded;
+            }
+
             if (_resourceWallet != null)
             {
                 _resourceWallet.OnScrapChanged -= HandleScrapChanged;
@@ -361,6 +382,15 @@ namespace AfterDarkProtocol.UI
             HandleBuildModeChanged(false, 0, null);
             HandleInspectedTowerChanged(null);
 
+            if (_dayNightCycle != null)
+            {
+                HandleDayNightPhaseChanged(_dayNightCycle.CurrentPhase, _dayNightCycle.CurrentDayNumber, _dayNightCycle.TotalNights);
+            }
+            else if (_startNightButtonRoot != null)
+            {
+                _startNightButtonRoot.SetActive(false);
+            }
+
             if (_playerHealth != null)
             {
                 HandlePlayerHealthChanged(_playerHealth.CurrentHealth, _playerHealth.MaxHealth);
@@ -395,13 +425,57 @@ namespace AfterDarkProtocol.UI
                 _waveBannerGroup.gameObject.SetActive(false);
             }
 
-            if (_waveSpawner != null)
+            if (_waveSpawner != null && (_dayNightCycle == null || _dayNightCycle.CurrentPhase == DayNightPhase.NightDefense))
             {
                 UpdateWaveCounter(Mathf.Max(1, _waveSpawner.CurrentWaveNumber), Mathf.Max(1, _waveSpawner.TotalWaves));
                 HandleEnemyCountChanged(_waveSpawner.TotalAliveCount, _waveSpawner.RemainingToSpawn);
             }
 
             ApplyDamageVignetteAlpha(0f);
+        }
+
+        private void HandleDayNightPhaseChanged(DayNightPhase phase, int dayNumber, int totalNights)
+        {
+            bool isDay = phase == DayNightPhase.DayPreparation;
+
+            if (_startNightButtonRoot != null)
+            {
+                _startNightButtonRoot.SetActive(isDay);
+            }
+
+            if (isDay)
+            {
+                if (_startNightButtonText != null)
+                {
+                    string btnFmt = _strings != null && !string.IsNullOrEmpty(_strings.StartNightButtonFormat)
+                        ? _strings.StartNightButtonFormat
+                        : "START NIGHT {0} [G]";
+                    _startNightButtonText.text = string.Format(btnFmt, dayNumber);
+                }
+
+                if (_waveCounterText != null)
+                {
+                    string dayFmt = _strings != null && !string.IsNullOrEmpty(_strings.DayPrepHeaderFormat)
+                        ? _strings.DayPrepHeaderFormat
+                        : "DAY {0} - PREPARATION";
+                    _waveCounterText.text = string.Format(dayFmt, dayNumber);
+                }
+
+                if (_hostilesCounterText != null)
+                {
+                    _hostilesCounterText.text = _strings != null && !string.IsNullOrEmpty(_strings.DayPrepSubtitle)
+                        ? _strings.DayPrepSubtitle
+                        : "BUILD DEFENSES - PRESS [G] WHEN READY";
+                }
+            }
+        }
+
+        private void HandleNightBonusAwarded(int nightNumber, int bonusScrap)
+        {
+            string fmt = _strings != null && !string.IsNullOrEmpty(_strings.NightBonusBannerFormat)
+                ? _strings.NightBonusBannerFormat
+                : "NIGHT {0} SURVIVED!  +{1} SCRAP";
+            ShowWaveBanner(string.Format(fmt, nightNumber, bonusScrap), 2.8f);
         }
 
         private void HandleScrapChanged(int currentScrap)
@@ -607,6 +681,15 @@ namespace AfterDarkProtocol.UI
 
             HandleBuildModeChanged(false, 0, null);
             HandleInspectedTowerChanged(null);
+
+            if (_dayNightCycle != null)
+            {
+                HandleDayNightPhaseChanged(_dayNightCycle.CurrentPhase, _dayNightCycle.CurrentDayNumber, _dayNightCycle.TotalNights);
+            }
+            else if (_startNightButtonRoot != null)
+            {
+                _startNightButtonRoot.SetActive(false);
+            }
         }
 
         private void UpdateBaseWarning()
@@ -785,8 +868,20 @@ namespace AfterDarkProtocol.UI
         private void HandleWaveStarting(int waveNumber, int totalWaves, float delay)
         {
             UpdateWaveCounter(waveNumber, totalWaves);
-            string fmt = _strings != null ? _strings.WaveIncomingFormat : "WAVE {0} INCOMING...";
-            ShowWaveBanner(string.Format(fmt, waveNumber), Mathf.Max(1.6f, delay));
+            if (_hostilesCounterText != null)
+            {
+                _hostilesCounterText.text = $"NEXT WAVE IN {Mathf.CeilToInt(Mathf.Max(1f, delay))}s";
+            }
+
+            if (waveNumber > 1 && delay >= 3.5f)
+            {
+                ShowWaveBanner($"WAVE {waveNumber - 1} CLEARED  -  WAVE {waveNumber} IN {Mathf.CeilToInt(delay)}s", Mathf.Min(3.5f, delay));
+            }
+            else
+            {
+                string fmt = _strings != null ? _strings.WaveIncomingFormat : "WAVE {0} INCOMING...";
+                ShowWaveBanner(string.Format(fmt, waveNumber), Mathf.Max(1.6f, Mathf.Min(3.0f, delay)));
+            }
         }
 
         private void HandleWaveStarted(int waveNumber, int totalWaves, WaveDataSO waveData)
@@ -888,7 +983,10 @@ namespace AfterDarkProtocol.UI
             if (_waveCounterText != null)
             {
                 string fmt = _strings != null ? _strings.WaveFormat : "WAVE {0} / {1}";
-                _waveCounterText.text = string.Format(fmt, waveNumber, totalWaves);
+                string wavePart = string.Format(fmt, waveNumber, totalWaves);
+                _waveCounterText.text = _dayNightCycle != null
+                    ? $"NIGHT {_dayNightCycle.CurrentDayNumber}  -  {wavePart}"
+                    : wavePart;
             }
         }
 
@@ -960,6 +1058,11 @@ namespace AfterDarkProtocol.UI
             if (_placementSystem == null)
             {
                 _placementSystem = FindAnyObjectByType<TowerPlacementSystem>();
+            }
+
+            if (_dayNightCycle == null)
+            {
+                _dayNightCycle = FindAnyObjectByType<DayNightCycleManager>();
             }
 
             if (_weaponController == null)

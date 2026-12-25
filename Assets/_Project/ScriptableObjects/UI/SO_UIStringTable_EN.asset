@@ -22,6 +22,16 @@ MonoBehaviour:
   _baseUnderAttackLabel: BASE CORE UNDER ATTACK!
   _baseCriticalLabel: 'CRITICAL: CORE INTEGRITY LOW'
   _playerRespawningFormat: "SYSTEM REBOOT \u2014 RESPAWNING IN {0:F1}s"
+  _scrapFormat: 'SCRAP: {0}'
+  _buildModeHint: '[ALT] EXIT  |  [1/2/3] TOWER  |  [Q/E] ROTATE  |  [LMB] PLACE'
+  _buildModePrompt: '[ALT] BUILD'
+  _towerRepairFormat: '[E] REPAIR ({0})'
+  _towerFullHpLabel: FULL HP
+  _towerSellFormat: '[V] SELL (+{0})'
+  _dayPrepHeaderFormat: DAY {0} - PREPARATION
+  _dayPrepSubtitle: BUILD DEFENSES - PRESS [G] WHEN READY
+  _startNightButtonFormat: 'START NIGHT {0} [G]'
+  _nightBonusBannerFormat: NIGHT {0} SURVIVED!  +{1} SCRAP
   _waveFormat: WAVE {0} / {1}
   _hostilesFormat: 'HOSTILES: {0}'
   _waveIncomingFormat: WAVE {0} INCOMING...
