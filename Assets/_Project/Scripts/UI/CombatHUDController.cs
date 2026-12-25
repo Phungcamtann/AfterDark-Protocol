@@ -20,6 +20,8 @@ namespace AfterDarkProtocol.UI
         [Header("Data & Scene References")]
         [SerializeField] private UIStringTableSO _strings;
         [SerializeField] private BaseCore _baseCore;
+        [SerializeField] private ResourceWallet _resourceWallet;
+        [SerializeField] private TowerPlacementSystem _placementSystem;
         [SerializeField] private HealthComponent _playerHealth;
         [SerializeField] private PlayerSandboxRespawn _playerRespawn;
         [SerializeField] private StatusEffectHandler _playerStatusEffects;
@@ -39,6 +41,17 @@ namespace AfterDarkProtocol.UI
         [SerializeField] private GameObject _respawnBannerRoot;
         [SerializeField] private TMP_Text _respawnCountdownText;
         [SerializeField] private UnityEngine.UI.Image _respawnProgressFill;
+
+        [Header("Towers & Scrap HUD")]
+        [SerializeField] private TMP_Text _scrapCounterText;
+        [SerializeField] private GameObject _buildModeBarRoot;
+        [SerializeField] private TMP_Text _buildModeHintText;
+        [SerializeField] private UnityEngine.UI.Image[] _towerSlotBackgrounds;
+        [SerializeField] private TMP_Text[] _towerSlotLabels;
+        [SerializeField] private GameObject _towerInspectPanelRoot;
+        [SerializeField] private TMP_Text _towerInspectNameText;
+        [SerializeField] private TMP_Text _towerInspectHpText;
+        [SerializeField] private TMP_Text _towerInspectActionsText;
 
         [Header("Bottom-Left: Player Status")]
         [SerializeField] private UnityEngine.UI.Image _healthFill;
@@ -76,6 +89,7 @@ namespace AfterDarkProtocol.UI
         [SerializeField, Range(0.1f, 0.7f)] private float _damageFlashMaxAlpha = 0.42f;
 
         private BossController _trackedBoss;
+        private TowerBase _inspectedTower;
         private float _damageVignetteAlpha;
         private float _baseWarningTimer;
         private float _bannerTimer;
@@ -88,6 +102,17 @@ namespace AfterDarkProtocol.UI
 
         private void OnEnable()
         {
+            if (_resourceWallet != null)
+            {
+                _resourceWallet.OnScrapChanged += HandleScrapChanged;
+            }
+
+            if (_placementSystem != null)
+            {
+                _placementSystem.OnBuildModeChanged += HandleBuildModeChanged;
+                _placementSystem.OnInspectedTowerChanged += HandleInspectedTowerChanged;
+            }
+
             if (_baseCore != null)
             {
                 if (_baseCore.Health != null)
@@ -148,6 +173,19 @@ namespace AfterDarkProtocol.UI
 
         private void OnDisable()
         {
+            if (_resourceWallet != null)
+            {
+                _resourceWallet.OnScrapChanged -= HandleScrapChanged;
+            }
+
+            if (_placementSystem != null)
+            {
+                _placementSystem.OnBuildModeChanged -= HandleBuildModeChanged;
+                _placementSystem.OnInspectedTowerChanged -= HandleInspectedTowerChanged;
+            }
+
+            UntrackInspectedTower();
+
             if (_baseCore != null)
             {
                 if (_baseCore.Health != null)
@@ -315,6 +353,14 @@ namespace AfterDarkProtocol.UI
                 _respawnBannerRoot.SetActive(false);
             }
 
+            if (_resourceWallet != null)
+            {
+                HandleScrapChanged(_resourceWallet.CurrentScrap);
+            }
+
+            HandleBuildModeChanged(false, 0, null);
+            HandleInspectedTowerChanged(null);
+
             if (_playerHealth != null)
             {
                 HandlePlayerHealthChanged(_playerHealth.CurrentHealth, _playerHealth.MaxHealth);
@@ -356,6 +402,117 @@ namespace AfterDarkProtocol.UI
             }
 
             ApplyDamageVignetteAlpha(0f);
+        }
+
+        private void HandleScrapChanged(int currentScrap)
+        {
+            if (_scrapCounterText != null)
+            {
+                string fmt = _strings != null ? _strings.ScrapFormat : "SCRAP: {0}";
+                _scrapCounterText.text = string.Format(fmt, currentScrap);
+            }
+
+            if (_inspectedTower != null)
+            {
+                RefreshTowerInspectUI(_inspectedTower);
+            }
+        }
+
+        private void HandleBuildModeChanged(bool active, int selectedIndex, TowerDataSO selectedTower)
+        {
+            if (_buildModeBarRoot != null)
+            {
+                _buildModeBarRoot.SetActive(active);
+            }
+
+            if (_buildModeHintText != null)
+            {
+                _buildModeHintText.text = active
+                    ? (_strings != null ? _strings.BuildModeHint : "[ALT] EXIT  |  [1/2/3] TOWER  |  [Q/E] ROTATE  |  [LMB] PLACE")
+                    : (_strings != null ? _strings.BuildModePrompt : "[ALT] BUILD");
+            }
+
+            if (_towerSlotBackgrounds != null)
+            {
+                for (int i = 0; i < _towerSlotBackgrounds.Length; i++)
+                {
+                    if (_towerSlotBackgrounds[i] == null) continue;
+                    bool isSelected = active && i == selectedIndex;
+                    _towerSlotBackgrounds[i].color = isSelected ? UIThemePalette.SlotActive : UIThemePalette.SlotInactive;
+
+                    if (_towerSlotLabels != null && i < _towerSlotLabels.Length && _towerSlotLabels[i] != null)
+                    {
+                        _towerSlotLabels[i].color = isSelected ? UIThemePalette.TextPrimary : UIThemePalette.TextSecondary;
+                    }
+                }
+            }
+        }
+
+        private void HandleInspectedTowerChanged(TowerBase tower)
+        {
+            UntrackInspectedTower();
+            _inspectedTower = tower;
+
+            if (_towerInspectPanelRoot != null)
+            {
+                _towerInspectPanelRoot.SetActive(_inspectedTower != null);
+            }
+
+            if (_inspectedTower != null)
+            {
+                if (_inspectedTower.Health != null)
+                {
+                    _inspectedTower.Health.OnHealthChanged += HandleInspectedTowerHealthChanged;
+                }
+
+                RefreshTowerInspectUI(_inspectedTower);
+            }
+        }
+
+        private void HandleInspectedTowerHealthChanged(float _, float __)
+        {
+            if (_inspectedTower != null)
+            {
+                RefreshTowerInspectUI(_inspectedTower);
+            }
+        }
+
+        private void RefreshTowerInspectUI(TowerBase tower)
+        {
+            if (tower == null || tower.Data == null)
+            {
+                return;
+            }
+
+            if (_towerInspectNameText != null)
+            {
+                _towerInspectNameText.text = tower.Data.TowerName.ToUpperInvariant();
+            }
+
+            if (_towerInspectHpText != null && tower.Health != null)
+            {
+                _towerInspectHpText.text = $"HP: {Mathf.CeilToInt(tower.Health.CurrentHealth)} / {Mathf.CeilToInt(tower.Health.MaxHealth)}";
+            }
+
+            if (_towerInspectActionsText != null)
+            {
+                string repairPart = tower.NeedsRepair
+                    ? string.Format(_strings != null ? _strings.TowerRepairFormat : "[E] REPAIR ({0})", tower.CurrentRepairCost)
+                    : (_strings != null ? _strings.TowerFullHpLabel : "FULL HP");
+
+                string sellPart = string.Format(_strings != null ? _strings.TowerSellFormat : "[V] SELL (+{0})", tower.SellRefundAmount);
+                _towerInspectActionsText.text = $"{repairPart}   |   {sellPart}";
+            }
+        }
+
+        private void UntrackInspectedTower()
+        {
+            if (_inspectedTower != null && _inspectedTower.Health != null)
+            {
+                _inspectedTower.Health.OnHealthChanged -= HandleInspectedTowerHealthChanged;
+            }
+
+            _inspectedTower = null;
         }
 
         private void HandleBaseHealthChanged(float current, float max)
@@ -442,6 +599,14 @@ namespace AfterDarkProtocol.UI
             {
                 _respawnBannerRoot.SetActive(false);
             }
+
+            if (_resourceWallet != null)
+            {
+                HandleScrapChanged(_resourceWallet.CurrentScrap);
+            }
+
+            HandleBuildModeChanged(false, 0, null);
+            HandleInspectedTowerChanged(null);
         }
 
         private void UpdateBaseWarning()
@@ -785,6 +950,16 @@ namespace AfterDarkProtocol.UI
             if (_baseCore == null)
             {
                 _baseCore = FindAnyObjectByType<BaseCore>();
+            }
+
+            if (_resourceWallet == null)
+            {
+                _resourceWallet = FindAnyObjectByType<ResourceWallet>();
+            }
+
+            if (_placementSystem == null)
+            {
+                _placementSystem = FindAnyObjectByType<TowerPlacementSystem>();
             }
 
             if (_weaponController == null)

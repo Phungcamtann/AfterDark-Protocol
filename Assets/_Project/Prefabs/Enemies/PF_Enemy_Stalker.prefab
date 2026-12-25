@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 7611454623020642764}
   - component: {fileID: 512611225749064025}
   - component: {fileID: 4713536819062860083}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Visual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -99,7 +99,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 42575881098825049}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: AttackOrigin
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -136,7 +136,7 @@ GameObject:
   - component: {fileID: 3108024261686761039}
   - component: {fileID: 3949860299289471625}
   - component: {fileID: 8595241115171102217}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: PF_Enemy_Stalker
   m_TagString: Untagged
   m_Icon: {fileID: 0}

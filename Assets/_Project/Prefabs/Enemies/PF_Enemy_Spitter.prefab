@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 6388331732448887733}
   - component: {fileID: 8625573196795079866}
   - component: {fileID: 3177022378485454425}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Visual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -99,7 +99,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1111932350976924286}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: AttackOrigin
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -136,7 +136,7 @@ GameObject:
   - component: {fileID: 4021040091980134379}
   - component: {fileID: 1942271751732232231}
   - component: {fileID: 4649193923351928297}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: PF_Enemy_Spitter
   m_TagString: Untagged
   m_Icon: {fileID: 0}

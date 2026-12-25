@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8f697937f84108478c5bf5a37935b6c, type: 3}
+  m_Name: SO_Tower_Turret
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Towers.TowerDataSO
+  _towerName: Sentry Turret
+  _towerType: 0
+  _hotkeyLabel: 1
+  _buildCost: 120
+  _sellRefundRatio: 0.7
+  _repairCostPer100Hp: 20
+  _prefab: {fileID: 7558750507024909653, guid: 5c574a8cf568bbf4bab1ef575284a89e, type: 3}
+  _footprintSize: {x: 2, y: 2.4, z: 2}
+  _allowRotation: 1
+  _maxHealth: 220
+  _visionRadius: 6
+  _lightColor: {r: 1, g: 0.85, b: 0.55, a: 1}
+  _lightIntensity: 18
+  _attackRange: 14
+  _fireRate: 4.5
+  _damage: 14
+  _turnSpeed: 280
+  _projectileData: {fileID: 11400000, guid: 758f31bfaa8129549b35c582dadf002c, type: 2}
+  _thornsReflectDamage: 0
+  _hitFlashColor: {r: 1, g: 0.35, b: 0.28, a: 1}
+  _hitFlashDuration: 0.1

@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 5747007654259672297}
   - component: {fileID: 4616256266213151767}
   - component: {fileID: 9152206200640542217}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: PF_Enemy_Exploder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -151,7 +151,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1672622879294869833}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: AttackOrigin
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -184,7 +184,7 @@ GameObject:
   - component: {fileID: 7125024743612682442}
   - component: {fileID: 734853858805666991}
   - component: {fileID: 326350681160306477}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Visual
   m_TagString: Untagged
   m_Icon: {fileID: 0}

@@ -131,7 +131,7 @@ GameObject:
   - component: {fileID: 5267564}
   - component: {fileID: 5267563}
   - component: {fileID: 5267562}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall_Diag_NE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -243,7 +243,7 @@ GameObject:
   - component: {fileID: 15282666}
   - component: {fileID: 15282665}
   - component: {fileID: 15282664}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall_Gate_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -343,6 +343,77 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 15282662}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &75301766
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 75301767}
+  - component: {fileID: 75301768}
+  m_Layer: 0
+  m_Name: 'TowerPlacementSystem '
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &75301767
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 75301766}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 380756049}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &75301768
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 75301766}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f0840f6122ec1e4d9ad79c52b8ca12d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Towers.TowerPlacementSystem
+  _availableTowers:
+  - {fileID: 11400000, guid: 550810d219d96b844845b166df9fa011, type: 2}
+  - {fileID: 11400000, guid: 1b9c158cd59f30147acadd7ec0e63def, type: 2}
+  - {fileID: 11400000, guid: 688a940c8f18ef04e80710cfb9ff09a8, type: 2}
+  _mainCamera: {fileID: 1677752924}
+  _playerTransform: {fileID: 0}
+  _weaponController: {fileID: 0}
+  _resourceWallet: {fileID: 497442185}
+  _raidManager: {fileID: 0}
+  _towersParent: {fileID: 1810470177}
+  _groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  _blockingLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  _towerLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
+  _rotationStepDegrees: 15
+  _minPlayerClearance: 1.1
+  _interactSurfaceDistance: 1
+  _playerRadiusAllowance: 0.5
+  _validGhostMaterial: {fileID: 2100000, guid: b828a648c0aa6cd4199edf90e18b27fa, type: 2}
+  _invalidGhostMaterial: {fileID: 2100000, guid: f73630b80ba5c7b47804a1796e108eca, type: 2}
+  _validRangeRingColor: {r: 0.22, g: 0.9, b: 0.55, a: 0.75}
+  _invalidRangeRingColor: {r: 0.95, g: 0.25, b: 0.22, a: 0.75}
 --- !u!1 &102875599
 GameObject:
   m_ObjectHideFlags: 0
@@ -355,7 +426,7 @@ GameObject:
   - component: {fileID: 102875603}
   - component: {fileID: 102875602}
   - component: {fileID: 102875601}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'Wall_Gate_L '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -559,7 +630,7 @@ GameObject:
   - component: {fileID: 226977386}
   - component: {fileID: 226977387}
   - component: {fileID: 226977388}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BaseCore
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -649,7 +720,7 @@ GameObject:
   - component: {fileID: 294719664}
   - component: {fileID: 294719663}
   - component: {fileID: 294719667}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -815,8 +886,57 @@ Transform:
   - {fileID: 631531253}
   - {fileID: 1167454686}
   - {fileID: 1782824337}
+  - {fileID: 497442184}
+  - {fileID: 75301767}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &497442183
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 497442184}
+  - component: {fileID: 497442185}
+  m_Layer: 0
+  m_Name: 'ResourceWallet '
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &497442184
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 497442183}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 380756049}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &497442185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 497442183}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a769a04dad0d2d42a34ea7e3992c739, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Core.ResourceWallet
+  _startingScrap: 500
+  _scrapPerKill: 15
+  _waveSpawner: {fileID: 0}
 --- !u!1 &626832620
 GameObject:
   m_ObjectHideFlags: 0
@@ -829,7 +949,7 @@ GameObject:
   - component: {fileID: 626832624}
   - component: {fileID: 626832623}
   - component: {fileID: 626832622}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'OuterBlock_SE '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1009,7 +1129,7 @@ GameObject:
   - component: {fileID: 650436660}
   - component: {fileID: 650436662}
   - component: {fileID: 650436661}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BaseCore_Light
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1264,7 +1384,7 @@ GameObject:
   - component: {fileID: 680791863}
   - component: {fileID: 680791862}
   - component: {fileID: 680791861}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall_Diag_NE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1464,7 +1584,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 735162070}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BaseCore_Placeholder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1500,7 +1620,7 @@ GameObject:
   - component: {fileID: 750142435}
   - component: {fileID: 750142434}
   - component: {fileID: 750142433}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall_Gate_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1692,7 +1812,7 @@ GameObject:
   - component: {fileID: 874696571}
   - component: {fileID: 874696570}
   - component: {fileID: 874696569}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'OuterBlock_SW '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1932,7 +2052,7 @@ GameObject:
   - component: {fileID: 1010049532}
   - component: {fileID: 1010049531}
   - component: {fileID: 1010049534}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'EnergyRoom_Block '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2061,7 +2181,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1092174212}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Quarter_South
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2464,7 +2584,7 @@ GameObject:
   - component: {fileID: 1112091372}
   - component: {fileID: 1112091371}
   - component: {fileID: 1112091370}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall_Diag_NE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2661,7 +2781,7 @@ GameObject:
   - component: {fileID: 1233065865}
   - component: {fileID: 1233065864}
   - component: {fileID: 1233065863}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall_Gate_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2852,7 +2972,7 @@ GameObject:
   - component: {fileID: 1438259136}
   - component: {fileID: 1438259135}
   - component: {fileID: 1438259134}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'Wall_Gate_L '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3131,7 +3251,7 @@ GameObject:
   - component: {fileID: 1502807265}
   - component: {fileID: 1502807264}
   - component: {fileID: 1502807263}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Pedestal
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3261,6 +3381,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Core.RaidGameManager
   _baseCore: {fileID: 226977388}
+  _placementSystem: {fileID: 0}
   _playerHealth: {fileID: 1109086807}
   _playerInput: {fileID: 1109086804}
   _waveSpawner: {fileID: 631531252}
@@ -3289,7 +3410,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1585754060}
   - component: {fileID: 1585754061}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'OuterRing_Blockout '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3345,7 +3466,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1640290152}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Quarter_West
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3540,7 +3661,7 @@ GameObject:
   - component: {fileID: 1739285016}
   - component: {fileID: 1739285015}
   - component: {fileID: 1739285014}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CorePillar
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3723,7 +3844,39 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1109086800}
+  - {fileID: 1810470177}
   m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1810470176
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1810470177}
+  m_Layer: 0
+  m_Name: Towers
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1810470177
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1810470176}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1785315380}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1864631995
 GameObject:
@@ -3737,7 +3890,7 @@ GameObject:
   - component: {fileID: 1864631999}
   - component: {fileID: 1864631998}
   - component: {fileID: 1864631997}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'Wall_Gate_L '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3846,7 +3999,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1879180708}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Quarter_East
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3926,7 +4079,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1897521609}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: PlayerRespawnPoint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4087,7 +4240,7 @@ GameObject:
   - component: {fileID: 1900152573}
   - component: {fileID: 1900152572}
   - component: {fileID: 1900152571}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall_Diag_NE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4196,7 +4349,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1931014045}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'Quarter_North '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4233,7 +4386,7 @@ GameObject:
   - component: {fileID: 1941687839}
   - component: {fileID: 1941687838}
   - component: {fileID: 1941687837}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall_Gate_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4345,7 +4498,7 @@ GameObject:
   - component: {fileID: 1977248365}
   - component: {fileID: 1977248364}
   - component: {fileID: 1977248363}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'OuterBlock_NW '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4582,7 +4735,7 @@ GameObject:
   - component: {fileID: 2038366274}
   - component: {fileID: 2038366273}
   - component: {fileID: 2038366272}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'OuterBlock_NE '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4745,7 +4898,7 @@ GameObject:
   - component: {fileID: 2065450526}
   - component: {fileID: 2065450525}
   - component: {fileID: 2065450524}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'Wall_Gate_L '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4890,7 +5043,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2078688174}
   - component: {fileID: 2078688175}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: 'BaseCore_Walls '
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5056,6 +5209,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3568521984503268081, guid: b82546623da2d4c4abd7c25ed7672edb, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4279410421
+      objectReference: {fileID: 0}
+    - target: {fileID: 3568521984503268081, guid: b82546623da2d4c4abd7c25ed7672edb, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 4219467771177136432, guid: b82546623da2d4c4abd7c25ed7672edb, type: 3}
       propertyPath: _baseCore
       value: 
@@ -5073,6 +5234,14 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1109086807}
     - target: {fileID: 4219467771177136432, guid: b82546623da2d4c4abd7c25ed7672edb, type: 3}
+      propertyPath: _resourceWallet
+      value: 
+      objectReference: {fileID: 497442185}
+    - target: {fileID: 4219467771177136432, guid: b82546623da2d4c4abd7c25ed7672edb, type: 3}
+      propertyPath: _placementSystem
+      value: 
+      objectReference: {fileID: 75301768}
+    - target: {fileID: 4219467771177136432, guid: b82546623da2d4c4abd7c25ed7672edb, type: 3}
       propertyPath: _weaponController
       value: 
       objectReference: {fileID: 1109086805}
@@ -5080,6 +5249,14 @@ PrefabInstance:
       propertyPath: _playerStatusEffects
       value: 
       objectReference: {fileID: 1109086806}
+    - target: {fileID: 5599927178990891059, guid: b82546623da2d4c4abd7c25ed7672edb, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4290751646
+      objectReference: {fileID: 0}
+    - target: {fileID: 5599927178990891059, guid: b82546623da2d4c4abd7c25ed7672edb, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 6474003663888356210, guid: b82546623da2d4c4abd7c25ed7672edb, type: 3}
       propertyPath: _raidManager
       value: 

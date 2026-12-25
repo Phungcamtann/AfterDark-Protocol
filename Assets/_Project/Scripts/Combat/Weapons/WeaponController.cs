@@ -42,6 +42,8 @@ namespace AfterDarkProtocol.Combat.Weapons
         public int CurrentAmmo => _ammoPerSlot != null && _currentWeaponIndex < _ammoPerSlot.Length ? _ammoPerSlot[_currentWeaponIndex] : 0;
         public int MaxAmmo => CurrentWeapon != null ? CurrentWeapon.MagazineSize : 0;
         public bool IsReloading => _isReloading;
+        public bool IsFiringSuppressed { get; set; }
+        public bool IsWeaponSwitchSuppressed { get; set; }
         public float ReloadProgress =>
             _isReloading && CurrentWeapon != null && CurrentWeapon.ReloadTime > 0f
                 ? 1f - (_reloadTimeRemaining / CurrentWeapon.ReloadTime)
@@ -133,6 +135,11 @@ namespace AfterDarkProtocol.Combat.Weapons
 
         public void SelectWeapon(int slotIndex)
         {
+            if (IsWeaponSwitchSuppressed)
+            {
+                return;
+            }
+
             if (_weapons == null || slotIndex < 0 || slotIndex >= _weapons.Count || slotIndex == _currentWeaponIndex)
             {
                 return;
@@ -154,6 +161,11 @@ namespace AfterDarkProtocol.Combat.Weapons
 
         public bool TryFire()
         {
+            if (IsFiringSuppressed)
+            {
+                return false;
+            }
+
             WeaponDataSO weapon = CurrentWeapon;
             if (weapon == null || _isReloading || Time.time < _nextFireTime)
             {
@@ -276,7 +288,7 @@ namespace AfterDarkProtocol.Combat.Weapons
 
         private void HandleWeaponCycle(int delta)
         {
-            if (_weapons == null || _weapons.Count <= 1 || delta == 0)
+            if (IsWeaponSwitchSuppressed || _weapons == null || _weapons.Count <= 1 || delta == 0)
             {
                 return;
             }

@@ -25,6 +25,14 @@ namespace AfterDarkProtocol.UI
         [SerializeField] private string _baseCriticalLabel = "CRITICAL: CORE INTEGRITY LOW";
         [SerializeField] private string _playerRespawningFormat = "SYSTEM REBOOT — RESPAWNING IN {0:F1}s";
 
+        [Header("Towers & Resources HUD")]
+        [SerializeField] private string _scrapFormat = "SCRAP: {0}";
+        [SerializeField] private string _buildModeHint = "[ALT] EXIT  |  [1/2/3] TOWER  |  [Q/E] ROTATE  |  [LMB] PLACE";
+        [SerializeField] private string _buildModePrompt = "[ALT] BUILD";
+        [SerializeField] private string _towerRepairFormat = "[E] REPAIR ({0})";
+        [SerializeField] private string _towerFullHpLabel = "FULL HP";
+        [SerializeField] private string _towerSellFormat = "[V] SELL (+{0})";
+
         [Header("Wave & Boss HUD")]
         [SerializeField] private string _waveFormat = "WAVE {0} / {1}";
         [SerializeField] private string _hostilesFormat = "HOSTILES: {0}";
@@ -65,6 +73,13 @@ namespace AfterDarkProtocol.UI
         public string BaseUnderAttackLabel => _baseUnderAttackLabel;
         public string BaseCriticalLabel => _baseCriticalLabel;
         public string PlayerRespawningFormat => _playerRespawningFormat;
+
+        public string ScrapFormat => _scrapFormat;
+        public string BuildModeHint => _buildModeHint;
+        public string BuildModePrompt => _buildModePrompt;
+        public string TowerRepairFormat => _towerRepairFormat;
+        public string TowerFullHpLabel => _towerFullHpLabel;
+        public string TowerSellFormat => _towerSellFormat;
 
         public string WaveFormat => _waveFormat;
         public string HostilesFormat => _hostilesFormat;

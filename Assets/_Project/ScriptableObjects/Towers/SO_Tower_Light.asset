@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8f697937f84108478c5bf5a37935b6c, type: 3}
+  m_Name: SO_Tower_Light
+  m_EditorClassIdentifier: Assembly-CSharp::AfterDarkProtocol.Towers.TowerDataSO
+  _towerName: Spotlight Beacon
+  _towerType: 1
+  _hotkeyLabel: 2
+  _buildCost: 90
+  _sellRefundRatio: 0.7
+  _repairCostPer100Hp: 20
+  _prefab: {fileID: 8072810378931498289, guid: 674e48a20c6dff343a7ea1a4a11be04b, type: 3}
+  _footprintSize: {x: 1.8, y: 3.2, z: 1.8}
+  _allowRotation: 1
+  _maxHealth: 160
+  _visionRadius: 17
+  _lightColor: {r: 0.86, g: 0.94, b: 1, a: 1}
+  _lightIntensity: 200
+  _attackRange: 0
+  _fireRate: 0.1
+  _damage: 0
+  _turnSpeed: 30
+  _projectileData: {fileID: 0}
+  _thornsReflectDamage: 0
+  _hitFlashColor: {r: 1, g: 0.35, b: 0.28, a: 1}
+  _hitFlashDuration: 0.1
