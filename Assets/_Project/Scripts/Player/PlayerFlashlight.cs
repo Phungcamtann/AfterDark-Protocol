@@ -13,6 +13,7 @@ namespace AfterDarkProtocol.Player
     {
         [Header("Light References")]
         [SerializeField] private Light _spotLight;
+        [SerializeField] private Light _spillLight;
         [SerializeField] private Light _personalFillLight;
 
         [Header("Behavior")]
@@ -90,6 +91,11 @@ namespace AfterDarkProtocol.Player
             if (_spotLight != null)
             {
                 _spotLight.enabled = enabled;
+            }
+
+            if (_spillLight != null)
+            {
+                _spillLight.enabled = enabled;
             }
 
             if (_personalFillLight != null)

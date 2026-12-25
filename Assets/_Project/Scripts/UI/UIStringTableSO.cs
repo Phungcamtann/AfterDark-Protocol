@@ -19,6 +19,12 @@ namespace AfterDarkProtocol.UI
         [SerializeField] private string _flashlightOffLabel = "FLASHLIGHT [F]: OFF";
         [SerializeField] private string _reloadingLabel = "RELOADING";
 
+        [Header("Base Core & Respawn HUD")]
+        [SerializeField] private string _baseCoreLabel = "BASE CORE";
+        [SerializeField] private string _baseUnderAttackLabel = "BASE CORE UNDER ATTACK!";
+        [SerializeField] private string _baseCriticalLabel = "CRITICAL: CORE INTEGRITY LOW";
+        [SerializeField] private string _playerRespawningFormat = "SYSTEM REBOOT — RESPAWNING IN {0:F1}s";
+
         [Header("Wave & Boss HUD")]
         [SerializeField] private string _waveFormat = "WAVE {0} / {1}";
         [SerializeField] private string _hostilesFormat = "HOSTILES: {0}";
@@ -35,7 +41,7 @@ namespace AfterDarkProtocol.UI
 
         [Header("Game Over Menu")]
         [SerializeField] private string _gameOverTitle = "MISSION FAILED";
-        [SerializeField] private string _gameOverSubtitle = "SIGNAL LOST IN THE DARK";
+        [SerializeField] private string _gameOverSubtitle = "BASE CORE DESTROYED — SECTOR LOST";
         [SerializeField] private string _retryButton = "RETRY";
 
         [Header("Victory Menu")]
@@ -54,6 +60,11 @@ namespace AfterDarkProtocol.UI
         public string FlashlightOnLabel => _flashlightOnLabel;
         public string FlashlightOffLabel => _flashlightOffLabel;
         public string ReloadingLabel => _reloadingLabel;
+
+        public string BaseCoreLabel => _baseCoreLabel;
+        public string BaseUnderAttackLabel => _baseUnderAttackLabel;
+        public string BaseCriticalLabel => _baseCriticalLabel;
+        public string PlayerRespawningFormat => _playerRespawningFormat;
 
         public string WaveFormat => _waveFormat;
         public string HostilesFormat => _hostilesFormat;

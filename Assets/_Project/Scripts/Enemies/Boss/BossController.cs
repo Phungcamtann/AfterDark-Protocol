@@ -5,6 +5,7 @@ using AfterDarkProtocol.Combat.StatusEffects;
 using AfterDarkProtocol.Core;
 using AfterDarkProtocol.Enemies.Attacks;
 using AfterDarkProtocol.Player;
+using AfterDarkProtocol.Towers;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -45,6 +46,10 @@ namespace AfterDarkProtocol.Enemies.Boss
 
         private Transform _target;
         private IDamageable _targetDamageable;
+        private ITargetable _currentTargetable;
+        private Transform _playerTarget;
+        private IDamageable _playerDamageable;
+        private BaseCore _baseCore;
         private ProjectilePool _projectilePool;
         private EnemyPool _enemyPool;
         private TopDownCameraController _cameraController;
@@ -57,6 +62,8 @@ namespace AfterDarkProtocol.Enemies.Boss
         private Vector3 _lockedSkillDirection;
 
         private float _repathTimer;
+        private float _targetEvalTimer;
+        private float _provokedByPlayerUntil;
         private float _stateTimer;
         private float _telegraphDuration;
         private float _nextSlamTime;
@@ -127,8 +134,8 @@ namespace AfterDarkProtocol.Enemies.Boss
             Func<int> getAliveEnemyCount = null)
         {
             _isInitializedExternally = true;
-            _target = target;
-            _targetDamageable = target != null ? target.GetComponentInParent<IDamageable>() : null;
+            _playerTarget = target;
+            _playerDamageable = target != null ? target.GetComponentInParent<IDamageable>() : null;
             _projectilePool = projectilePool;
             _enemyPool = enemyPool;
             _cameraController = cameraController;
@@ -136,6 +143,7 @@ namespace AfterDarkProtocol.Enemies.Boss
             _getAliveEnemyCount = getAliveEnemyCount;
 
             ResolveSceneReferences();
+            SelectBestTarget();
 
             Vector3 spawnPos = position;
             if (NavMesh.SamplePosition(position, out NavMeshHit navHit, 5f, NavMesh.AllAreas))
@@ -180,9 +188,19 @@ namespace AfterDarkProtocol.Enemies.Boss
                 return;
             }
 
-            if (_target == null)
+            if (_target == null || !IsTargetValid())
             {
                 ResolveTarget();
+                SelectBestTarget();
+            }
+            else if (CurrentState == BossState.Chase || CurrentState == BossState.Idle)
+            {
+                _targetEvalTimer -= Time.deltaTime;
+                if (_targetEvalTimer <= 0f)
+                {
+                    _targetEvalTimer = 0.35f;
+                    SelectBestTarget();
+                }
             }
 
             switch (CurrentState)
@@ -216,9 +234,10 @@ namespace AfterDarkProtocol.Enemies.Boss
                 return;
             }
 
+            Vector3 targetPoint = GetTargetPoint();
             float distanceToTarget = Vector3.Distance(
                 new Vector3(transform.position.x, 0f, transform.position.z),
-                new Vector3(_target.position.x, 0f, _target.position.z));
+                new Vector3(targetPoint.x, 0f, targetPoint.z));
 
             BossSkillType chosenSkill = SelectReadySkill(distanceToTarget);
             if (chosenSkill != BossSkillType.None)
@@ -230,7 +249,7 @@ namespace AfterDarkProtocol.Enemies.Boss
             _repathTimer -= Time.deltaTime;
             if (_repathTimer <= 0f && _agent.enabled && _agent.isOnNavMesh)
             {
-                _agent.SetDestination(_target.position);
+                _agent.SetDestination(targetPoint);
                 _repathTimer = _repathInterval;
             }
 
@@ -544,11 +563,16 @@ namespace AfterDarkProtocol.Enemies.Boss
             OnStateChanged?.Invoke(nextState);
         }
 
-        private void HandleDamaged(DamageInfo _)
+        private void HandleDamaged(DamageInfo damageInfo)
         {
             if (CurrentState == BossState.Dead || _data == null)
             {
                 return;
+            }
+
+            if (damageInfo.Source != null && _playerTarget != null && damageInfo.Source.transform.IsChildOf(_playerTarget))
+            {
+                _provokedByPlayerUntil = Time.time + 5.0f;
             }
 
             _hitFlashTimer = _hitFlashDuration;
@@ -690,9 +714,19 @@ namespace AfterDarkProtocol.Enemies.Boss
 
         private void ResolveSceneReferences()
         {
-            if (_target == null)
+            if (_target == null || !IsTargetValid())
             {
                 ResolveTarget();
+                SelectBestTarget();
+            }
+            else if (CurrentState == BossState.Chase || CurrentState == BossState.Idle)
+            {
+                _targetEvalTimer -= Time.deltaTime;
+                if (_targetEvalTimer <= 0f)
+                {
+                    _targetEvalTimer = 0.35f;
+                    SelectBestTarget();
+                }
             }
 
             if (_projectilePool == null)
@@ -715,12 +749,76 @@ namespace AfterDarkProtocol.Enemies.Boss
 
         private void ResolveTarget()
         {
-            PlayerInputHandler player = FindAnyObjectByType<PlayerInputHandler>();
-            if (player != null)
+            if (_playerTarget == null)
             {
-                _target = player.transform;
-                _targetDamageable = player.GetComponent<IDamageable>();
+                PlayerInputHandler player = FindAnyObjectByType<PlayerInputHandler>();
+                if (player != null)
+                {
+                    _playerTarget = player.transform;
+                    _playerDamageable = player.GetComponent<IDamageable>();
+                }
             }
+
+            if (_baseCore == null)
+            {
+                _baseCore = FindAnyObjectByType<BaseCore>();
+            }
+
+            SelectBestTarget();
+        }
+
+        private void SelectBestTarget()
+        {
+            bool playerAlive = _playerTarget != null
+                && _playerTarget.gameObject.activeInHierarchy
+                && (_playerDamageable == null || _playerDamageable.IsAlive);
+
+            bool baseAlive = _baseCore != null
+                && _baseCore.gameObject.activeInHierarchy
+                && _baseCore.IsAlive;
+
+            if (baseAlive)
+            {
+                if (playerAlive)
+                {
+                    float sqrDistToPlayer = (new Vector3(_playerTarget.position.x - transform.position.x, 0f, _playerTarget.position.z - transform.position.z)).sqrMagnitude;
+                    if (Time.time < _provokedByPlayerUntil || sqrDistToPlayer <= 16f * 16f)
+                    {
+                        SetActiveTarget(_playerTarget);
+                        return;
+                    }
+                }
+
+                SetActiveTarget(_baseCore.transform);
+                return;
+            }
+
+            if (playerAlive)
+            {
+                SetActiveTarget(_playerTarget);
+            }
+        }
+
+        private void SetActiveTarget(Transform newTarget)
+        {
+            if (_target == newTarget)
+            {
+                return;
+            }
+
+            _target = newTarget;
+            _targetDamageable = newTarget != null ? newTarget.GetComponentInParent<IDamageable>() : null;
+            _currentTargetable = newTarget != null ? newTarget.GetComponentInParent<ITargetable>() : null;
+        }
+
+        private Vector3 GetTargetPoint()
+        {
+            if (_currentTargetable != null)
+            {
+                return _currentTargetable.GetClosestPoint(transform.position);
+            }
+
+            return _target != null ? _target.position : transform.position;
         }
 
         private bool IsTargetValid()
@@ -747,7 +845,7 @@ namespace AfterDarkProtocol.Enemies.Boss
                 return transform.forward;
             }
 
-            Vector3 dir = _target.position - transform.position;
+            Vector3 dir = GetTargetPoint() - transform.position;
             dir.y = 0f;
             return dir.sqrMagnitude > 0.0001f ? dir.normalized : transform.forward;
         }

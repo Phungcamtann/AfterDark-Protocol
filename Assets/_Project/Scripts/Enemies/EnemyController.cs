@@ -3,6 +3,7 @@ using AfterDarkProtocol.Combat.Projectiles;
 using AfterDarkProtocol.Combat.StatusEffects;
 using AfterDarkProtocol.Core;
 using AfterDarkProtocol.Player;
+using AfterDarkProtocol.Towers;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -35,6 +36,10 @@ namespace AfterDarkProtocol.Enemies
 
         private Transform _target;
         private IDamageable _targetDamageable;
+        private ITargetable _currentTargetable;
+        private Transform _playerTarget;
+        private IDamageable _playerDamageable;
+        private BaseCore _baseCore;
         private ProjectilePool _projectilePool;
         private TopDownCameraController _cameraController;
 
@@ -47,6 +52,8 @@ namespace AfterDarkProtocol.Enemies
 
         private float _repathTimer;
         private float _losCheckTimer;
+        private float _targetEvalTimer;
+        private float _provokedByPlayerUntil;
         private float _nextAttackTime;
         private bool _hasLineOfSight = true;
 
@@ -130,13 +137,22 @@ namespace AfterDarkProtocol.Enemies
 
             if (target != null)
             {
-                _target = target;
-                _targetDamageable = target.GetComponentInParent<IDamageable>();
+                _playerTarget = target;
+                _playerDamageable = target.GetComponentInParent<IDamageable>();
             }
             else
             {
                 ResolveTarget();
             }
+
+            if (_baseCore == null)
+            {
+                _baseCore = FindAnyObjectByType<BaseCore>();
+            }
+
+            _provokedByPlayerUntil = 0f;
+            _targetEvalTimer = 0f;
+            SelectBestTarget();
 
             if (projectilePool != null)
             {
@@ -238,9 +254,19 @@ namespace AfterDarkProtocol.Enemies
                 return;
             }
 
-            if (_target == null)
+            if (_target == null || !IsTargetValid())
             {
                 ResolveTarget();
+                SelectBestTarget();
+            }
+            else
+            {
+                _targetEvalTimer -= Time.deltaTime;
+                if (_targetEvalTimer <= 0f)
+                {
+                    _targetEvalTimer = 0.25f;
+                    SelectBestTarget();
+                }
             }
 
             switch (CurrentState)
@@ -266,8 +292,7 @@ namespace AfterDarkProtocol.Enemies
 
             if (target != null)
             {
-                _target = target;
-                _targetDamageable = target.GetComponentInParent<IDamageable>();
+                SetActiveTarget(target);
             }
 
             if (IsTargetValid() && CurrentState == EnemyState.Idle)
@@ -289,7 +314,8 @@ namespace AfterDarkProtocol.Enemies
                 return;
             }
 
-            float sqrDist = GetHorizontalSqrDistance(_target.position);
+            Vector3 targetPoint = GetTargetPoint();
+            float sqrDist = GetHorizontalSqrDistance(targetPoint);
             if (sqrDist <= _data.DetectionRange * _data.DetectionRange)
             {
                 TransitionTo(EnemyState.Chase);
@@ -318,7 +344,8 @@ namespace AfterDarkProtocol.Enemies
                 _agent.stoppingDistance = _hasLineOfSight ? _data.StoppingDistance : _flankStoppingDistance;
             }
 
-            float sqrDist = GetHorizontalSqrDistance(_target.position);
+            Vector3 targetPoint = GetTargetPoint();
+            float sqrDist = GetHorizontalSqrDistance(targetPoint);
             if (sqrDist <= _data.AttackRange * _data.AttackRange && _hasLineOfSight)
             {
                 TransitionTo(EnemyState.Attack);
@@ -330,7 +357,7 @@ namespace AfterDarkProtocol.Enemies
             {
                 _repathTimer = _repathInterval;
                 _agent.isStopped = false;
-                _agent.SetDestination(_target.position);
+                _agent.SetDestination(targetPoint);
             }
         }
 
@@ -350,7 +377,7 @@ namespace AfterDarkProtocol.Enemies
             }
 
             float exitRange = _data.AttackRange * _attackExitHysteresis;
-            float sqrDist = GetHorizontalSqrDistance(_target.position);
+            float sqrDist = GetHorizontalSqrDistance(GetTargetPoint());
             if (sqrDist > exitRange * exitRange || !_hasLineOfSight)
             {
                 TransitionTo(EnemyState.Chase);
@@ -408,10 +435,19 @@ namespace AfterDarkProtocol.Enemies
                 return;
             }
 
-            if (_data.AggroOnDamaged && CurrentState == EnemyState.Idle)
+            if (_data.AggroOnDamaged)
             {
-                Transform attacker = damageInfo.Source != null ? damageInfo.Source.transform : _target;
-                ForceAggro(attacker);
+                Transform attacker = damageInfo.Source != null ? damageInfo.Source.transform : _playerTarget;
+                if (attacker != null && _playerTarget != null && attacker.IsChildOf(_playerTarget))
+                {
+                    _provokedByPlayerUntil = Time.time + 5.0f;
+                    SetActiveTarget(_playerTarget);
+                }
+
+                if (CurrentState == EnemyState.Idle)
+                {
+                    ForceAggro(attacker);
+                }
             }
         }
 
@@ -469,7 +505,8 @@ namespace AfterDarkProtocol.Enemies
                 attackOrigin: GetAttackOrigin(),
                 data: _data,
                 projectilePool: _projectilePool,
-                cameraController: _cameraController);
+                cameraController: _cameraController,
+                targetPoint: GetTargetPoint());
         }
 
         private Vector3 GetAttackOrigin()
@@ -487,7 +524,8 @@ namespace AfterDarkProtocol.Enemies
             }
 
             Vector3 origin = GetAttackOrigin();
-            Vector3 targetPoint = _target.position + Vector3.up * 1f;
+            Vector3 rawTargetPoint = GetTargetPoint();
+            Vector3 targetPoint = new Vector3(rawTargetPoint.x, Mathf.Max(rawTargetPoint.y, 1f), rawTargetPoint.z);
             Vector3 toTarget = targetPoint - origin;
             float distance = toTarget.magnitude;
 
@@ -591,12 +629,79 @@ namespace AfterDarkProtocol.Enemies
 
         private void ResolveTarget()
         {
-            PlayerInputHandler player = FindAnyObjectByType<PlayerInputHandler>();
-            if (player != null)
+            if (_playerTarget == null)
             {
-                _target = player.transform;
-                _targetDamageable = player.GetComponent<IDamageable>();
+                PlayerInputHandler player = FindAnyObjectByType<PlayerInputHandler>();
+                if (player != null)
+                {
+                    _playerTarget = player.transform;
+                    _playerDamageable = player.GetComponent<IDamageable>();
+                }
             }
+
+            if (_baseCore == null)
+            {
+                _baseCore = FindAnyObjectByType<BaseCore>();
+            }
+
+            SelectBestTarget();
+        }
+
+        private void SelectBestTarget()
+        {
+            bool playerAlive = _playerTarget != null
+                && _playerTarget.gameObject.activeInHierarchy
+                && (_playerDamageable == null || _playerDamageable.IsAlive);
+
+            bool baseAlive = _baseCore != null
+                && _baseCore.gameObject.activeInHierarchy
+                && _baseCore.IsAlive;
+
+            if (baseAlive)
+            {
+                if (playerAlive)
+                {
+                    float aggroRange = _data != null ? _data.DetectionRange : 11f;
+                    bool provoked = Time.time < _provokedByPlayerUntil;
+                    float playerSqrDist = GetHorizontalSqrDistance(_playerTarget.position);
+
+                    if (provoked || playerSqrDist <= aggroRange * aggroRange)
+                    {
+                        SetActiveTarget(_playerTarget);
+                        return;
+                    }
+                }
+
+                SetActiveTarget(_baseCore.transform);
+                return;
+            }
+
+            if (playerAlive)
+            {
+                SetActiveTarget(_playerTarget);
+            }
+        }
+
+        private void SetActiveTarget(Transform newTarget)
+        {
+            if (_target == newTarget)
+            {
+                return;
+            }
+
+            _target = newTarget;
+            _targetDamageable = newTarget != null ? newTarget.GetComponentInParent<IDamageable>() : null;
+            _currentTargetable = newTarget != null ? newTarget.GetComponentInParent<ITargetable>() : null;
+        }
+
+        private Vector3 GetTargetPoint()
+        {
+            if (_currentTargetable != null)
+            {
+                return _currentTargetable.GetClosestPoint(transform.position);
+            }
+
+            return _target != null ? _target.position : transform.position;
         }
 
         private bool IsTargetValid()
@@ -618,7 +723,7 @@ namespace AfterDarkProtocol.Enemies
 
         private void RotateTowardTarget()
         {
-            Vector3 dir = _target.position - transform.position;
+            Vector3 dir = GetTargetPoint() - transform.position;
             dir.y = 0f;
             if (dir.sqrMagnitude < 0.0001f)
             {
