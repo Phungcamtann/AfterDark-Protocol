@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AfterDarkProtocol.Core;
 using AfterDarkProtocol.Enemies.Attacks;
 using UnityEngine;
@@ -16,6 +17,107 @@ namespace AfterDarkProtocol.Towers
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly List<TowerBase> _activeTowers = new List<TowerBase>(32);
+
+        public static IReadOnlyList<TowerBase> ActiveTowers => _activeTowers;
+        public static event Action<TowerBase, DamageInfo> OnAnyTowerDamaged;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _activeTowers.Clear();
+            OnAnyTowerDamaged = null;
+        }
+
+        /// <summary>
+        /// Zero-GC lookup for the tower most directly blocking an enemy's advance.
+        /// When the path is completely blocked (PathPartial/PathInvalid), prefers the tower closest
+        /// to the NavMesh path's blocked end corner. When a detour is too long, prefers the nearest
+        /// tower standing along the direct line between the enemy and its objective.
+        /// </summary>
+        public static TowerBase FindBestBlockingTower(
+            Vector3 enemyPos,
+            Vector3 objectivePos,
+            Vector3 blockedCorner,
+            bool isPathBlocked,
+            float corridorHalfWidth = 6.5f)
+        {
+            int count = _activeTowers.Count;
+            if (count == 0)
+            {
+                return null;
+            }
+
+            TowerBase bestTower = null;
+            float bestScore = float.MaxValue;
+
+            Vector2 segA = new Vector2(enemyPos.x, enemyPos.z);
+            Vector2 segB = new Vector2(objectivePos.x, objectivePos.z);
+            Vector2 segAB = segB - segA;
+            float segLenSqr = segAB.sqrMagnitude;
+            float maxCorridorSqr = corridorHalfWidth * corridorHalfWidth;
+
+            for (int i = 0; i < count; i++)
+            {
+                TowerBase tower = _activeTowers[i];
+                if (tower == null || !tower.IsAlive || !tower.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                Vector3 surfacePoint = tower.GetClosestPoint(enemyPos);
+                float dxEnemy = surfacePoint.x - enemyPos.x;
+                float dzEnemy = surfacePoint.z - enemyPos.z;
+                float distToEnemy = Mathf.Sqrt(dxEnemy * dxEnemy + dzEnemy * dzEnemy);
+
+                if (isPathBlocked)
+                {
+                    Vector3 cornerSurface = tower.GetClosestPoint(blockedCorner);
+                    float dxCorner = cornerSurface.x - blockedCorner.x;
+                    float dzCorner = cornerSurface.z - blockedCorner.z;
+                    float distToCorner = Mathf.Sqrt(dxCorner * dxCorner + dzCorner * dzCorner);
+
+                    // Prioritize towers immediately adjacent to where the NavMesh path got blocked.
+                    float score = distToCorner * 2.0f + distToEnemy * 0.35f;
+                    if (score < bestScore)
+                    {
+                        bestScore = score;
+                        bestTower = tower;
+                    }
+                }
+                else
+                {
+                    // Detour-too-long mode: only target towers obstructing the direct advance corridor.
+                    if (segLenSqr < 0.01f)
+                    {
+                        continue;
+                    }
+
+                    Vector2 towerPt = new Vector2(tower.transform.position.x, tower.transform.position.z);
+                    float t = Vector2.Dot(towerPt - segA, segAB) / segLenSqr;
+                    if (t < -0.05f || t > 1.05f)
+                    {
+                        continue;
+                    }
+
+                    Vector2 closestOnSeg = segA + segAB * Mathf.Clamp01(t);
+                    float perpSqr = (towerPt - closestOnSeg).sqrMagnitude;
+                    if (perpSqr > maxCorridorSqr)
+                    {
+                        continue;
+                    }
+
+                    float score = distToEnemy + Mathf.Sqrt(perpSqr) * 0.75f;
+                    if (score < bestScore)
+                    {
+                        bestScore = score;
+                        bestTower = tower;
+                    }
+                }
+            }
+
+            return bestTower;
+        }
 
         [Header("Configuration")]
         [SerializeField] private TowerDataSO _data;
@@ -72,6 +174,11 @@ namespace AfterDarkProtocol.Towers
 
         private void OnEnable()
         {
+            if (!_activeTowers.Contains(this))
+            {
+                _activeTowers.Add(this);
+            }
+
             if (_health != null)
             {
                 _health.OnDamaged += HandleDamaged;
@@ -81,6 +188,8 @@ namespace AfterDarkProtocol.Towers
 
         private void OnDisable()
         {
+            _activeTowers.Remove(this);
+
             if (_health != null)
             {
                 _health.OnDamaged -= HandleDamaged;
@@ -204,6 +313,7 @@ namespace AfterDarkProtocol.Towers
             }
 
             OnTowerDamaged?.Invoke(this, damageInfo);
+            OnAnyTowerDamaged?.Invoke(this, damageInfo);
         }
 
         private void HandleDied()

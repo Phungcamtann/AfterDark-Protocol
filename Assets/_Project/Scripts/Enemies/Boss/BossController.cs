@@ -30,12 +30,15 @@ namespace AfterDarkProtocol.Enemies.Boss
 
         [Header("Navigation & Feedback")]
         [SerializeField, Min(0.05f)] private float _repathInterval = 0.12f;
+        [SerializeField, Min(1.1f)] private float _detourRatioThreshold = 1.6f;
+        [SerializeField, Min(4f)] private float _detourExtraMeters = 12f;
         [SerializeField] private Color _hitFlashColor = Color.white;
         [SerializeField, Min(0.01f)] private float _hitFlashDuration = 0.08f;
         [SerializeField] private Color _deadColor = new Color(0.15f, 0.15f, 0.15f, 1f);
 
         private readonly Collider[] _overlapBuffer = new Collider[24];
         private readonly HashSet<IDamageable> _damagedThisSlam = new HashSet<IDamageable>();
+        private NavMeshPath _reusablePath;
 
         private NavMeshAgent _agent;
         private HealthComponent _health;
@@ -50,6 +53,7 @@ namespace AfterDarkProtocol.Enemies.Boss
         private Transform _playerTarget;
         private IDamageable _playerDamageable;
         private BaseCore _baseCore;
+        private TowerBase _towerTarget;
         private ProjectilePool _projectilePool;
         private EnemyPool _enemyPool;
         private TopDownCameraController _cameraController;
@@ -91,6 +95,7 @@ namespace AfterDarkProtocol.Enemies.Boss
             _colliders = GetComponentsInChildren<Collider>();
             _renderers = GetComponentsInChildren<Renderer>();
             _propertyBlock = new MaterialPropertyBlock();
+            _reusablePath = new NavMeshPath();
 
             ApplyDataSettings();
         }
@@ -249,7 +254,7 @@ namespace AfterDarkProtocol.Enemies.Boss
             _repathTimer -= Time.deltaTime;
             if (_repathTimer <= 0f && _agent.enabled && _agent.isOnNavMesh)
             {
-                _agent.SetDestination(targetPoint);
+                _agent.SetDestination(ResolveNavMeshDestination(targetPoint));
                 _repathTimer = _repathInterval;
             }
 
@@ -777,6 +782,14 @@ namespace AfterDarkProtocol.Enemies.Boss
                 && _baseCore.gameObject.activeInHierarchy
                 && _baseCore.IsAlive;
 
+            if (_towerTarget != null && (!_towerTarget.IsAlive || !_towerTarget.gameObject.activeInHierarchy))
+            {
+                _towerTarget = null;
+            }
+
+            Transform primaryObjective = null;
+            Vector3 primaryObjectivePoint = transform.position;
+
             if (baseAlive)
             {
                 if (playerAlive)
@@ -784,19 +797,103 @@ namespace AfterDarkProtocol.Enemies.Boss
                     float sqrDistToPlayer = (new Vector3(_playerTarget.position.x - transform.position.x, 0f, _playerTarget.position.z - transform.position.z)).sqrMagnitude;
                     if (Time.time < _provokedByPlayerUntil || sqrDistToPlayer <= 16f * 16f)
                     {
-                        SetActiveTarget(_playerTarget);
-                        return;
+                        primaryObjective = _playerTarget;
+                        primaryObjectivePoint = _playerTarget.position;
                     }
                 }
 
-                SetActiveTarget(_baseCore.transform);
+                if (primaryObjective == null)
+                {
+                    primaryObjective = _baseCore.transform;
+                    primaryObjectivePoint = _baseCore.GetClosestPoint(transform.position);
+                }
+            }
+            else if (playerAlive)
+            {
+                primaryObjective = _playerTarget;
+                primaryObjectivePoint = _playerTarget.position;
+            }
+
+            if (primaryObjective == null)
+            {
                 return;
             }
 
-            if (playerAlive)
+            // Boss breaches any tower sealing its path (PathPartial or huge detour).
+            if (TowerBase.ActiveTowers.Count > 0 && ShouldBreachTowerForObjective(primaryObjectivePoint, out TowerBase blockingTower))
             {
-                SetActiveTarget(_playerTarget);
+                _towerTarget = blockingTower;
+                SetActiveTarget(blockingTower.transform);
+                return;
             }
+
+            _towerTarget = null;
+            SetActiveTarget(primaryObjective);
+        }
+
+        private bool ShouldBreachTowerForObjective(Vector3 objectivePoint, out TowerBase blockingTower)
+        {
+            blockingTower = null;
+
+            if (_agent == null || !_agent.enabled || !_agent.isOnNavMesh || _reusablePath == null)
+            {
+                return false;
+            }
+
+            Vector3 navDest = ResolveNavMeshDestination(objectivePoint);
+            bool calculated = NavMesh.CalculatePath(transform.position, navDest, NavMesh.AllAreas, _reusablePath);
+
+            Vector3 blockedCorner = transform.position;
+            if (_reusablePath.corners != null && _reusablePath.corners.Length > 0)
+            {
+                blockedCorner = _reusablePath.corners[_reusablePath.corners.Length - 1];
+            }
+
+            if (!calculated || _reusablePath.status != NavMeshPathStatus.PathComplete)
+            {
+                blockingTower = TowerBase.FindBestBlockingTower(transform.position, objectivePoint, blockedCorner, isPathBlocked: true);
+                return blockingTower != null;
+            }
+
+            float dx = objectivePoint.x - transform.position.x;
+            float dz = objectivePoint.z - transform.position.z;
+            float straightDist = Mathf.Sqrt(dx * dx + dz * dz);
+            float pathLength = CalculatePathLength(_reusablePath);
+
+            if (straightDist > 3f && pathLength > straightDist * _detourRatioThreshold && (pathLength - straightDist) > _detourExtraMeters)
+            {
+                blockingTower = TowerBase.FindBestBlockingTower(transform.position, objectivePoint, blockedCorner, isPathBlocked: false);
+                return blockingTower != null;
+            }
+
+            return false;
+        }
+
+        private Vector3 ResolveNavMeshDestination(Vector3 desiredPoint)
+        {
+            if (NavMesh.SamplePosition(desiredPoint, out NavMeshHit hit, 3.0f, NavMesh.AllAreas))
+            {
+                return hit.position;
+            }
+
+            return desiredPoint;
+        }
+
+        private static float CalculatePathLength(NavMeshPath path)
+        {
+            Vector3[] corners = path.corners;
+            if (corners == null || corners.Length < 2)
+            {
+                return 0f;
+            }
+
+            float length = 0f;
+            for (int i = 1; i < corners.Length; i++)
+            {
+                length += Vector3.Distance(corners[i - 1], corners[i]);
+            }
+
+            return length;
         }
 
         private void SetActiveTarget(Transform newTarget)
